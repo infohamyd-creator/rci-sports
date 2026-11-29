@@ -436,7 +436,7 @@
        * Leave blank ("") if running directly inside Google Apps Script.
        * =========================================================================
        */
-      var API_URL = "https://script.google.com/macros/s/AKfycbyHZal8n91jtjqAs8WUjqbFclhWysWBXUS8kBfT1Kkx90X9-CPvmP5MNYUZDsCpjXVBgQ/exec";
+      var API_URL = "";
 
       var allTournaments = [];
       var selectedSport = 'Volleyball';
@@ -784,6 +784,12 @@
 
       function getDivisionVisibility(divSetting) {
         var d = String(divSetting || "Both").trim().toLowerCase().replace(/[’']/g, "'");
+        if (d.indexOf("men's only") > -1 || d.indexOf("mens only") > -1 || d.indexOf("hide women") > -1) {
+          return { showMens: true, showWomens: false };
+        }
+        if (d.indexOf("women's only") > -1 || d.indexOf("womens only") > -1 || d.indexOf("hide men") > -1) {
+          return { showMens: false, showWomens: true };
+        }
         var isMensOnly = (d.indexOf("men") > -1 && d.indexOf("women") === -1 && d.indexOf("both") === -1);
         var isWomensOnly = (d.indexOf("women") > -1 && d.indexOf("both") === -1);
         return {
