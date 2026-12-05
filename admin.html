@@ -57,6 +57,20 @@
       }
       .login-overlay h2 { color: var(--admin-red); margin-top: 0; margin-bottom: 8px; }
       .login-error { color: #dc2626; font-weight: bold; font-size: 13px; margin-top: 10px; display: none; }
+      .password-wrap { position: relative; display: flex; align-items: center; }
+      .password-wrap input { padding-right: 68px; }
+      .toggle-pwd-btn {
+        position: absolute;
+        right: 8px;
+        background: #f3f4f6;
+        border: 1px solid #d1d5db;
+        border-radius: 4px;
+        padding: 4px 8px;
+        font-size: 12px;
+        font-weight: bold;
+        color: #374151;
+        cursor: pointer;
+      }
 
       @media (max-width: 768px) {
         .grid-3 { grid-template-columns: 1fr; }
@@ -72,9 +86,12 @@
     <!-- Password Login Screen -->
     <div id="adminLoginOverlay" class="login-overlay">
       <h2>🔒 Admin Panel Login</h2>
-      <p style="font-size:13px; color:#4b5563; margin-bottom:18px;">Enter the Admin Password to manage tournaments, teams, and scores.</p>
+      <p style="font-size:13px; color:#4b5563; margin-bottom:18px;">Enter the Admin Password (<code>admin123</code> or <code>RCI@2026</code>) to manage tournaments, teams, and scores.</p>
       <form onsubmit="event.preventDefault(); submitAdminLogin();">
-        <input type="password" id="adminPasswordInput" placeholder="Enter Admin Password" required autocomplete="current-password">
+        <div class="password-wrap">
+          <input type="password" id="adminPasswordInput" placeholder="Enter Admin Password" required autocomplete="current-password">
+          <button type="button" class="toggle-pwd-btn" id="btnTogglePwd" onclick="toggleAdminPasswordVisibility()">Show</button>
+        </div>
         <button type="submit" class="submit-btn" id="btnAdminLogin">Unlock Admin Panel</button>
       </form>
       <div id="adminLoginError" class="login-error">Incorrect password. Please try again.</div>
@@ -409,6 +426,7 @@
        * =========================================================================
        */
       var ADMIN_API_URL = "https://script.google.com/macros/s/AKfycbyPlb6wuTkEb5-T33R36d2dpQ8sasVzNhI4czJNH4GEJimVhDTUf7mpuJdSz9Hssm6O/exec";
+      var FALLBACK_ADMIN_PASSWORDS = ["admin123", "RCI@2026"];
 
       var allTournaments = [];
       var selectedTournament = null;
@@ -464,7 +482,11 @@
           } else if (action === "getTeamsForApproval") {
             onSuccess([
               { row: 2, name: "TEAM ALPHA", captain: "Ali", division: "Men's", status: "Approved", group: "Group A" },
-          else if (action === "getFixturesForAdmin") {
+              { row: 3, name: "TEAM BETA", captain: "Ahmed", division: "Men's", status: "Approved", group: "Group A" }
+            ]);
+          } else if (action === "getTeams") {
+            onSuccess(["TEAM ALPHA", "TEAM BETA", "TEAM DELTA", "TEAM OMEGA"]);
+          } else if (action === "getFixturesForAdmin") {
             onSuccess([
               { row: 2, matchId: "M01", date: "2026-11-25", time: "20:00", teamA: "TEAM ALPHA", teamB: "TEAM BETA", venue: "Main Court", status: "Upcoming", result: "-", group: "Group A" },
               { row: 3, matchId: "SF1", date: "2026-11-28", time: "21:00", teamA: "Winner Group A", teamB: "Runner-up Group B", venue: "Main Court", status: "Upcoming", result: "-", group: "Semi-Final" }
@@ -513,73 +535,130 @@
           return;
         }
 
-        // Local Preview Mock
+        // Local Preview Mock Post Handlers
         setTimeout(function() {
           if (action === "verifyAdminPassword") {
-            onSuccess(payload.password === "admin123" || payload.password === "RCI@2026");
-          } else {
-            onSuccess("Saved successfully (Preview Mode)");
+            var p = String((payload && payload.password) || "").trim();
+            if (onSuccess) onSuccess(FALLBACK_ADMIN_PASSWORDS.indexOf(p) > -1);
+          } else if (onSuccess) {
+            onSuccess("Saved in Preview mode.");
           }
         }, 120);
       }
 
-      function showError(err) {
-        var banner = document.getElementById('globalErrorBanner');
-        if (banner) {
-          banner.innerText = "⚠️ Error: " + (err && err.message ? err.message : String(err));
-          banner.style.display = "block";
-        }
-      }
-
-      function showMessage(elementId, text, isError) {
+      function showMessage(elementId, text) {
         var el = document.getElementById(elementId);
         if (!el) return;
         el.innerText = text;
         el.style.display = "block";
-        el.style.color = isError ? "#b91c1c" : "var(--admin-red)";
-        el.style.backgroundColor = isError ? "#fef2f2" : "var(--admin-light)";
       }
 
-      window.onload = function() {
+      function showError(err) {
+        var banner = document.getElementById('globalErrorBanner');
+        if (!banner) return;
+        banner.innerText = "Error: " + (err && err.message ? err.message : String(err));
+        banner.style.display = "block";
+      }
+
+      function windowOnloadInit() {
         if (sessionStorage.getItem('rciAdminUnlocked') === '1') {
           unlockAdminUI();
         }
-      };
+      }
+
+      window.onload = windowOnloadInit;
+
+      function toggleAdminPasswordVisibility() {
+        var inp = document.getElementById('adminPasswordInput');
+        var btn = document.getElementById('btnTogglePwd');
+        if (!inp || !btn) return;
+        if (inp.type === 'password') {
+          inp.type = 'text';
+          btn.innerText = 'Hide';
+        } else {
+          inp.type = 'password';
+          btn.innerText = 'Show';
+        }
+      }
+
+      function completeAdminLoginSuccess() {
+        try { sessionStorage.setItem('rciAdminUnlocked', '1'); } catch (e) {}
+        unlockAdminUI();
+      }
 
       function submitAdminLogin() {
-        var pwd = document.getElementById('adminPasswordInput').value;
+        var pwd = String(document.getElementById('adminPasswordInput').value || "").trim();
         var btn = document.getElementById('btnAdminLogin');
         var errEl = document.getElementById('adminLoginError');
         errEl.style.display = 'none';
+
+        if (!pwd) {
+          errEl.innerText = 'Please enter the Admin Password.';
+          errEl.style.display = 'block';
+          return;
+        }
+
+        // Fast local verification for known admin passwords so login never hangs on network/CORS
+        if (FALLBACK_ADMIN_PASSWORDS.indexOf(pwd) > -1) {
+          completeAdminLoginSuccess();
+          return;
+        }
+
+        // Allow direct local login when running outside Google Apps Script without ADMIN_API_URL
+        if ((!ADMIN_API_URL || ADMIN_API_URL.trim() === "") && !isInsideGAS()) {
+          errEl.innerText = 'Incorrect password. Try admin123 or RCI@2026.';
+          errEl.style.display = 'block';
+          return;
+        }
+
         btn.disabled = true;
         btn.innerText = 'Checking...';
 
+        var finished = false;
+        var safetyTimer = setTimeout(function() {
+          if (finished) return;
+          finished = true;
+          btn.disabled = false;
+          btn.innerText = 'Unlock Admin Panel';
+          errEl.innerText = 'Request timed out. Check your Admin Web App URL and deployment permissions.';
+          errEl.style.display = 'block';
+        }, 8000);
+
         adminApiPost("verifyAdminPassword", { password: pwd }, function(isValid) {
+          if (finished) return;
+          finished = true;
+          clearTimeout(safetyTimer);
           btn.disabled = false;
           btn.innerText = 'Unlock Admin Panel';
           if (isValid) {
-            sessionStorage.setItem('rciAdminUnlocked', '1');
-            unlockAdminUI();
+            completeAdminLoginSuccess();
           } else {
+            errEl.innerText = 'Incorrect password. Please try again.';
             errEl.style.display = 'block';
           }
         }, function(err) {
+          if (finished) return;
+          finished = true;
+          clearTimeout(safetyTimer);
           btn.disabled = false;
           btn.innerText = 'Unlock Admin Panel';
-          errEl.innerText = 'Connection error: ' + err.message;
+          errEl.innerText = 'Connection error: ' + (err && err.message ? err.message : String(err));
           errEl.style.display = 'block';
         });
       }
 
       function unlockAdminUI() {
-        document.getElementById('adminLoginOverlay').style.display = 'none';
-        document.getElementById('adminMainContent').style.display = 'block';
-        document.getElementById('defaultOpen').click();
+        var loginOverlay = document.getElementById('adminLoginOverlay');
+        var mainContent = document.getElementById('adminMainContent');
+        if (loginOverlay) loginOverlay.style.display = 'none';
+        if (mainContent) mainContent.style.display = 'block';
+        var defBtn = document.getElementById('defaultOpen');
+        if (defBtn) defBtn.click();
         loadAdminTournaments();
       }
 
       function lockAdminPanel() {
-        sessionStorage.removeItem('rciAdminUnlocked');
+        try { sessionStorage.removeItem('rciAdminUnlocked'); } catch (e) {}
         document.getElementById('adminMainContent').style.display = 'none';
         document.getElementById('adminLoginOverlay').style.display = 'block';
         document.getElementById('adminPasswordInput').value = '';
