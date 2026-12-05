@@ -106,254 +106,297 @@
         <button class="tablinks" onclick="openTab(event, 'SettingsTab'); populateSettingsForm();">⚙️ Edit Selected</button>
       </div>
 
-    <!-- 0. Manage Tournaments (Add New Year / Sport) -->
-    <div id="TournamentsTab" class="tabcontent">
-      <h3 style="color: var(--admin-red); margin-top: 0;">Add New Tournament (New Year / Sport)</h3>
-      <p style="font-size:13px; color:#4b5563; margin-top:0;">Previous years' data stays safely saved in your Google Sheet. Add a new year's tournament below and mark old ones as <strong>Archived</strong>.</p>
-      <div id="createTournMsg" class="message"></div>
-      <form id="createTournForm" onsubmit="event.preventDefault(); processCreateTournament();">
-        <div class="grid-3">
-          <div class="form-group">
-            <label>Sport</label>
-            <select id="newTournSport" required>
-              <option value="Volleyball">🏐 Volleyball</option>
-              <option value="Futsal">⚽ Futsal</option>
-              <option value="Handball">🤾 Handball</option>
-            </select>
+      <!-- 0. Manage Tournaments (Add New Year / Sport) -->
+      <div id="TournamentsTab" class="tabcontent">
+        <h3 style="color: var(--admin-red); margin-top: 0;">Add New Tournament (New Year / Sport)</h3>
+        <p style="font-size:13px; color:#4b5563; margin-top:0;">Previous years' data stays safely saved in your Google Sheet. Add a new year's tournament below and mark old ones as <strong>Archived</strong>.</p>
+        <div id="createTournMsg" class="message"></div>
+        <form id="createTournForm" onsubmit="event.preventDefault(); processCreateTournament();">
+          <div class="grid-3">
+            <div class="form-group">
+              <label>Sport</label>
+              <select id="newTournSport" required>
+                <option value="Volleyball">🏐 Volleyball</option>
+                <option value="Futsal">⚽ Futsal</option>
+                <option value="Handball">🤾 Handball</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Year</label><input type="number" id="newTournYear" value="2027" min="2020" max="2099" required></div>
+            <div class="form-group">
+              <label>Status</label>
+              <select id="newTournStatus">
+                <option value="Active">Active (Open for Registration)</option>
+                <option value="Upcoming">Upcoming</option>
+                <option value="Archived">Archived (Closed / Past Year)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="form-group" style="grid-column: span 2;"><label>Tournament Name</label><input type="text" id="newTournName" placeholder="e.g. RCI Futsal Cup 2027" required></div>
+            <div class="form-group">
+              <label>Divisions</label>
+              <select id="newTournDivisions">
+                <option value="Both">Both (Men's & Women's)</option>
+                <option value="Men's Only">Men's Only (Hide Women's)</option>
+                <option value="Women's Only">Women's Only (Hide Men's)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="form-group"><label>Registration Deadline</label><input type="datetime-local" id="newTournDeadline"></div>
+            <div class="form-group"><label>Max Players per Team</label><input type="number" id="newTournMaxP" value="14"></div>
+            <div class="form-group"><label>Max Officials per Team</label><input type="number" id="newTournMaxO" value="3"></div>
           </div>
           <div class="form-group">
-            <label>Year</label>
-            <input type="number" id="newTournYear" value="2026" min="2020" max="2099" required>
+            <label>Tournament Logo Link (Optional)</label>
+            <input type="url" id="newTournLogoLink" placeholder="https://...">
           </div>
           <div class="form-group">
-            <label>Status</label>
-            <select id="newTournStatus">
-              <option value="Active">Active (Open)</option>
-              <option value="Upcoming">Upcoming</option>
-              <option value="Archived">Archived (Read-Only)</option>
-            </select>
+            <label>Tournament Rules (Supports Dhivehi / RTL)</label>
+            <textarea id="newTournRules" rows="4" dir="rtl" placeholder="މުބާރާތުގެ ޤަވާއިދު މިތަނުގައި ލިޔުއްވާ..."></textarea>
+          </div>
+          <button type="submit" class="submit-btn" id="btnCreateTourn">+ Create New Tournament</button>
+        </form>
+
+        <h3 style="color: var(--dark-bg); margin-top: 28px; border-top: 2px solid #e5e7eb; padding-top: 18px;">Existing Tournaments (All Years & Sports)</h3>
+        <div id="tournListMsg" class="message"></div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Year</th>
+                <th>Sport</th>
+                <th>Tournament Name</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="tournamentsTableBody"><tr><td colspan="5" style="text-align:center;">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 1. Approvals Tab -->
+      <div id="ApprovalsTab" class="tabcontent">
+        <h3 style="color: var(--admin-red); margin-top: 0;">Team Approvals & Group Assignment</h3>
+        <p style="font-size:13px; color:#4b5563; margin-top:0;">Approve teams and assign them to <strong>Group A</strong> or <strong>Group B</strong> (for group-stage tournaments).</p>
+        <div id="approvalMsg" class="message"></div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Team Name</th>
+                <th>Captain</th>
+                <th>Division</th>
+                <th>Group</th>
+                <th>Status</th>
+                <th>Save</th>
+              </tr>
+            </thead>
+            <tbody id="approvalsTableBody"><tr><td colspan="6" style="text-align:center;">Loading teams...</td></tr></tbody>
+          </table>
+        </div>
+        <button type="button" class="status-btn" onclick="loadApprovals()">↻ Refresh List</button>
+      </div>
+
+      <!-- 2. Update Standings Tab -->
+      <div id="UpdatePointsTab" class="tabcontent">
+        <h3 style="color: var(--admin-red); margin-top: 0;">Standings & Points Table</h3>
+        <div style="background:#f0fdf4; border:1px solid #86efac; padding:14px; border-radius:8px; margin-bottom:18px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+          <div>
+            <strong style="color:#166534;">Automatic Standings Sync</strong>
+            <div style="font-size:13px; color:#15803d;">Recalculate all points, sets/goals, and ranks directly from completed match scores.</div>
+          </div>
+          <button type="button" class="status-btn" id="btnRecalcPts" onclick="triggerRecalculatePoints()" style="background:#166534;">⚡ Auto-Calculate from Match Scores</button>
+        </div>
+
+        <h4 style="color: var(--dark-bg); margin-bottom: 8px;">Manual Standing Override</h4>
+        <div id="pointsMsg" class="message"></div>
+        <form id="pointsForm" onsubmit="event.preventDefault(); submitPointsUpdate();">
+          <div class="form-group"><label>Select Team</label><select id="updTeam" required></select></div>
+          <div class="grid-3">
+            <div class="form-group"><label>Played (PLD)</label><input type="number" id="mPld" value="0" required></div>
+            <div class="form-group"><label>Won (W)</label><input type="number" id="mW" value="0" required></div>
+            <div class="form-group"><label>Lost (L)</label><input type="number" id="mL" value="0" required></div>
+          </div>
+          <div class="grid-3">
+            <div class="form-group"><label>Points (PTS)</label><input type="number" id="mPts" value="0" required></div>
+            <div class="form-group"><label id="lblSw">Sets Won / GF</label><input type="number" id="sW" value="0" required></div>
+            <div class="form-group"><label id="lblSl">Sets Lost / GA</label><input type="number" id="sL" value="0" required></div>
+          </div>
+          <div class="grid-3" id="volleyballPointsWrap">
+            <div class="form-group"><label id="lblPw">Points Won / Draws</label><input type="number" id="pW" value="0"></div>
+            <div class="form-group"><label id="lblPl">Points Lost</label><input type="number" id="pL" value="0"></div>
+            <div></div>
+          </div>
+          <button type="submit" class="submit-btn" id="btnSubmitPoints">Save Manual Standings</button>
+        </form>
+
+        <!-- Top Scorers Manager -->
+        <div style="margin-top: 28px; border-top: 2px solid #e5e7eb; padding-top: 18px;">
+          <h4 style="color: var(--admin-red); margin-top: 0; margin-bottom: 6px;">⚽ Top Scorers (Shown on Standings Page)</h4>
+          <p style="font-size:13px; color:#4b5563; margin-top:0;">Add or update player goals/points. Top 5 automatically display in the client Standings tab.</p>
+          <div id="topScorerMsg" class="message"></div>
+          <form id="topScorerForm" onsubmit="event.preventDefault(); submitTopScorer();">
+            <div class="grid-3">
+              <div class="form-group"><label>Player Name</label><input type="text" id="scorerPlayerName" placeholder="e.g. Mohamed Faruhad" required></div>
+              <div class="form-group"><label>Team</label><select id="scorerTeamSelect" required></select></div>
+              <div class="form-group"><label>Jersey #</label><input type="text" id="scorerJersey" placeholder="e.g. 12"></div>
+            </div>
+            <div class="grid-3">
+              <div class="form-group"><label>Goals / Points</label><input type="number" min="0" id="scorerGoals" value="1" required></div>
+              <div class="form-group">
+                <label>Division</label>
+                <select id="scorerDivision">
+                  <option value="Men's">Men's</option>
+                  <option value="Women's">Women's</option>
+                </select>
+              </div>
+              <div class="form-group" style="display:flex; align-items:flex-end;">
+                <button type="submit" class="submit-btn" id="btnSaveScorer" style="margin-top:0;">+ Save Scorer</button>
+              </div>
+            </div>
+          </form>
+
+          <div style="overflow-x:auto; margin-top:12px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Player</th>
+                  <th>Team</th>
+                  <th>Jersey</th>
+                  <th>Goals / PTS</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="adminTopScorersBody"><tr><td colspan="5" style="text-align:center;">No scorers added yet.</td></tr></tbody>
+            </table>
           </div>
         </div>
-        <div class="grid-3">
-          <div class="form-group" style="grid-column: span 2;">
-            <label>Tournament Name</label>
-            <input type="text" id="newTournName" placeholder="e.g. RCI Futsal Cup 2027" required>
-          </div>
-          <div class="form-group">
-            <label>Registration Deadline</label>
-            <input type="datetime-local" id="newTournDeadline">
-          </div>
+      </div>
+
+      <!-- 3. Schedule & Scores Tab -->
+      <div id="AddFixtureTab" class="tabcontent">
+        <h3 style="color: var(--admin-red); margin-top: 0;">Scheduled Matches & Live Scores</h3>
+        <div id="scoreUpdateMsg" class="message"></div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Match</th>
+                <th>Date/Time</th>
+                <th>Matchup (Editable)</th>
+                <th>Score</th>
+                <th id="thSetDetails">Set Scores</th>
+                <th>Status</th>
+                <th>Save</th>
+              </tr>
+            </thead>
+            <tbody id="adminFixturesBody"><tr><td colspan="7" style="text-align:center;">Loading matches...</td></tr></tbody>
+          </table>
         </div>
-        <div class="grid-3">
-          <div class="form-group"><label>Max Players</label><input type="number" id="newTournMaxP" value="14"></div>
-          <div class="form-group"><label>Max Officials</label><input type="number" id="newTournMaxO" value="3"></div>
+
+        <h3 style="color: var(--dark-bg); margin-top: 26px; border-top: 2px solid #e5e7eb; padding-top: 18px;">+ Schedule New Match</h3>
+        <div id="fixtureMsg" class="message"></div>
+        <form id="fixtureForm" onsubmit="event.preventDefault(); submitFixture();">
+          <div class="grid-3">
+            <div class="form-group"><label>Match ID</label><input type="text" id="fixId" placeholder="e.g. M01 or SF1" required></div>
+            <div class="form-group"><label>Date</label><input type="date" id="fixDate" required></div>
+            <div class="form-group"><label>Time</label><input type="time" id="fixTime" required></div>
+          </div>
+          <div class="grid-3">
+            <div class="form-group"><label>Team A (or Knockout Slot)</label><select id="fixTeamA" required></select></div>
+            <div class="form-group"><label>Team B (or Knockout Slot)</label><select id="fixTeamB" required></select></div>
+            <div class="form-group"><label>Venue</label><input type="text" id="fixVenue" required></div>
+          </div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label>Group / Stage</label>
+              <select id="fixGroup">
+                <option value="">- None / League -</option>
+                <option value="Group A">Group A</option>
+                <option value="Group B">Group B</option>
+                <option value="Group C">Group C</option>
+                <option value="Group D">Group D</option>
+                <option value="Knockout">Knockout</option>
+                <option value="Quarter-Final">Quarter-Final</option>
+                <option value="Semi-Final">Semi-Final</option>
+                <option value="3rd Place">3rd Place</option>
+                <option value="Final">Final</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Status</label>
+              <select id="fixStatus" required>
+                <option value="Upcoming">Upcoming</option>
+                <option value="Live">Live / In-Progress</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Result / Score</label><input type="text" id="fixResult" placeholder="e.g. 3 - 1"></div>
+          </div>
+          <button type="submit" class="submit-btn" id="btnSubmitFixture">Save Match</button>
+        </form>
+      </div>
+
+      <!-- 4. Update Logo Tab -->
+      <div id="UpdateLogoTab" class="tabcontent">
+        <h3 style="color: var(--admin-red); margin-top: 0;">Update a Team's Logo</h3>
+        <div id="updateLogoMsg" class="message"></div>
+        <form id="updateLogoForm" onsubmit="event.preventDefault(); processLogoUpdate();">
+          <div class="form-group"><label>Select Team</label><select id="logoTeamSelect" required></select></div>
+          <div class="form-group" style="background:#f9fafb; padding:14px; border:1px solid #ddd; border-radius:6px;">
+            <label>Method 1: Paste Direct Image Link (Recommended)</label>
+            <input type="url" id="newTeamLogoLink" placeholder="https://i.imgur.com/example.png">
+            <label style="margin-top:12px;">Method 2: Upload Image File (Max 3MB)</label>
+            <input type="file" id="newTeamLogo" accept="image/*">
+          </div>
+          <button type="submit" class="submit-btn" id="btnUpdateTeamLogo">Save Team Logo</button>
+        </form>
+      </div>
+
+      <!-- 5. Edit Selected Tournament Settings -->
+      <div id="SettingsTab" class="tabcontent">
+        <h3 style="color: var(--admin-red); margin-top: 0;">Edit Selected Tournament Settings</h3>
+        <div id="settingsMsg" class="message"></div>
+        <form id="settingsForm" onsubmit="event.preventDefault(); processSettingsUpdate();">
+          <div class="grid-3">
+            <div class="form-group" style="grid-column: span 2;"><label>Tournament Name</label><input type="text" id="editName" required></div>
+            <div class="form-group">
+              <label>Status</label>
+              <select id="editStatus">
+                <option value="Active">Active</option>
+                <option value="Upcoming">Upcoming</option>
+                <option value="Archived">Archived</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="form-group"><label>Registration Deadline</label><input type="datetime-local" id="editDeadline"></div>
+            <div class="form-group"><label>Max Players</label><input type="number" id="editMaxP"></div>
+            <div class="form-group"><label>Max Officials</label><input type="number" id="editMaxO"></div>
+          </div>
           <div class="form-group">
-            <label>Divisions</label>
-            <select id="newTournDivisions">
+            <label>Divisions (Show / Hide Men's or Women's)</label>
+            <select id="editDivisions">
               <option value="Both">Both (Men's & Women's)</option>
               <option value="Men's Only">Men's Only (Hide Women's)</option>
               <option value="Women's Only">Women's Only (Hide Men's)</option>
             </select>
           </div>
-        </div>
-        <div class="form-group"><label>Logo Link (Optional)</label><input type="url" id="newTournLogoLink" placeholder="https://..."></div>
-        <div class="form-group">
-          <label>Rules (Supports Dhivehi / RTL)</label>
-          <textarea id="newTournRules" rows="4" dir="rtl" placeholder="Enter tournament rules..."></textarea>
-        </div>
-        <button type="submit" class="submit-btn" id="btnCreateTourn">+ Create New Tournament</button>
-      </form>
-
-      <h3 style="color: var(--admin-red); margin-top: 30px; border-top: 1px solid #ddd; padding-top: 20px;">All Saved Tournaments (History & Active)</h3>
-      <div id="tournListMsg" class="message"></div>
-      <div style="overflow-x:auto;">
-        <table>
-          <thead>
-            <tr><th>Year</th><th>Sport</th><th>Tournament Name</th><th>Status</th><th>Action</th></tr>
-          </thead>
-          <tbody id="tournamentsTableBody"><tr><td colspan="5" style="text-align:center;">Loading...</td></tr></tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- 1. Team Approvals Tab -->
-    <div id="ApprovalsTab" class="tabcontent">
-      <h3 style="color: var(--admin-red); margin-top: 0;">Team Approvals & Group Assignment</h3>
-      <p style="font-size:13px; color:#4b5563; margin-top:0;">Approve teams and assign them to <strong>Group A / Group B</strong> if the tournament uses groups.</p>
-      <div id="approvalMsg" class="message"></div>
-      <div style="overflow-x:auto;">
-        <table>
-          <thead>
-            <tr><th>Team Name</th><th>Division</th><th>Captain</th><th>Group</th><th>Status</th><th>Action</th></tr>
-          </thead>
-          <tbody id="approvalsTableBody"><tr><td colspan="6" style="text-align:center;">Loading teams...</td></tr></tbody>
-        </table>
-      </div>
-      <button class="submit-btn" onclick="loadApprovals()" style="width: auto; padding: 8px 15px;">↻ Refresh</button>
-    </div>
-
-    <!-- 2. Update Points Form -->
-    <div id="UpdatePointsTab" class="tabcontent">
-      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
-        <h3 style="color: var(--admin-red); margin: 0;">Update Standings</h3>
-        <button type="button" class="status-btn" id="btnRecalcPts" onclick="triggerRecalculatePoints()" style="background-color:#0F3D3E; padding:9px 14px;">⚡ Auto-Calculate from Match Scores</button>
-      </div>
-      <div id="updatePointsMsg" class="message"></div>
-      <form id="updatePointsForm" onsubmit="event.preventDefault(); submitPointsUpdate();">
-        <div class="form-group"><label>Select Team</label><select id="updTeam" required></select></div>
-        
-        <h4 style="border-bottom: 2px solid var(--admin-red); padding-bottom: 4px;">MATCHES</h4>
-        <div class="grid-3">
-          <div class="form-group"><label>Played (PLD)</label><input type="number" id="updMPld" value="0" required></div>
-          <div class="form-group"><label>Won (W)</label><input type="number" id="updMW" value="0" required></div>
-          <div class="form-group" id="drawFieldWrap" style="display:none;"><label>Drawn (D)</label><input type="number" id="updMD" value="0"></div>
-          <div class="form-group"><label>Lost (L)</label><input type="number" id="updML" value="0" required></div>
-          <div class="form-group"><label>Total Points (PTS)</label><input type="number" id="updMPts" value="0" required></div>
-        </div>
-
-        <h4 id="section2Title" style="border-bottom: 2px solid var(--admin-red); padding-bottom: 4px;">SETS</h4>
-        <div class="grid-3">
-          <div class="form-group"><label id="lblSW">Sets Won</label><input type="number" id="updSW" value="0" required></div>
-          <div class="form-group"><label id="lblSL">Sets Lost</label><input type="number" id="updSL" value="0" required></div>
-          <div class="form-group"><label id="lblSDiff">Sets +/-</label><input type="number" id="updSDiff" value="0" required></div>
-        </div>
-
-        <div id="volleyballPointsWrap">
-          <h4 style="border-bottom: 2px solid var(--admin-red); padding-bottom: 4px;">POINTS</h4>
-          <div class="grid-3">
-            <div class="form-group"><label>Points Won</label><input type="number" id="updPW" value="0"></div>
-            <div class="form-group"><label>Points Lost</label><input type="number" id="updPL" value="0"></div>
-            <div class="form-group"><label>Points +/-</label><input type="number" id="updPDiff" value="0"></div>
-          </div>
-        </div>
-
-        <button type="submit" class="submit-btn" id="btnUpdatePoints">Save Standings</button>
-      </form>
-    </div>
-
-    <!-- 3. Add Fixture & Enter Scores Tab -->
-    <div id="AddFixtureTab" class="tabcontent">
-      <h3 style="color: var(--admin-red); margin-top: 0;">Enter Match Scores (Auto-Updates Points Table)</h3>
-      <p style="font-size:13px; color:#4b5563; margin-top:0;">Enter the final score for any match below and click <strong>Save Score</strong>. The Points Table will automatically calculate Wins, Losses, Draws, Goal/Set Differences, and Points!</p>
-      <div id="scoreUpdateMsg" class="message"></div>
-      <div style="overflow-x:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th>Match</th>
-              <th>Date / Time</th>
-              <th>Matchup</th>
-              <th style="min-width:155px;">Score (A - B)</th>
-              <th id="thSetDetails" style="min-width:150px;">Set Points (Optional)</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="adminFixturesBody"><tr><td colspan="7" style="text-align:center;">Loading matches...</td></tr></tbody>
-        </table>
-      </div>
-      <button type="button" class="submit-btn" onclick="loadAdminFixtures()" style="width: auto; padding: 8px 15px; margin-bottom: 24px; background-color: #4b5563;">↻ Refresh Matches</button>
-
-      <h3 style="color: var(--admin-red); border-top: 2px solid #e5e7eb; padding-top: 20px;">+ Schedule New Match</h3>
-      <div id="addFixtureMsg" class="message"></div>
-      <form id="addFixtureForm" onsubmit="event.preventDefault(); submitFixture();">
-        <div class="grid-3">
-          <div class="form-group"><label>Match ID</label><input type="text" id="fixId" placeholder="e.g. Match 01" required></div>
-          <div class="form-group"><label>Date</label><input type="date" id="fixDate" required></div>
-          <div class="form-group"><label>Time</label><input type="time" id="fixTime" required></div>
-        </div>
-        <div class="grid-3">
-          <div class="form-group"><label>Team A</label><select id="fixTeamA" required></select></div>
-          <div class="form-group"><label>Team B</label><select id="fixTeamB" required></select></div>
-          <div class="form-group"><label>Venue</label><input type="text" id="fixVenue" required></div>
-        </div>
-        <div class="grid-3">
           <div class="form-group">
-            <label>Group / Stage</label>
-            <select id="fixGroup">
-              <option value="">- None / League -</option>
-              <option value="Group A">Group A</option>
-              <option value="Group B">Group B</option>
-              <option value="Group C">Group C</option>
-              <option value="Group D">Group D</option>
-              <option value="Quarter-Final">Quarter-Final</option>
-              <option value="Semi-Final">Semi-Final</option>
-              <option value="3rd Place">3rd Place</option>
-              <option value="Final">Final</option>
-            </select>
+            <label>Tournament Rules (Supports Dhivehi / RTL)</label>
+            <textarea id="editRules" rows="6" dir="rtl"></textarea>
           </div>
-          <div class="form-group">
-            <label>Status</label>
-            <select id="fixStatus" required>
-              <option value="Upcoming">Upcoming</option>
-              <option value="Live">Live / In-Progress</option>
-              <option value="Completed">Completed</option>
-            </select>
+          <div class="form-group" style="border-top: 1px solid #ddd; padding-top: 12px;">
+            <label>Tournament Logo Link (Recommended)</label>
+            <input type="url" id="editLogoLink" placeholder="https://...">
+            <label style="margin-top:10px;">Or Upload New Logo File</label>
+            <input type="file" id="editLogoFile" accept="image/*">
           </div>
-          <div class="form-group"><label>Result / Score</label><input type="text" id="fixResult" placeholder="e.g. 3 - 1"></div>
-        </div>
-        <button type="submit" class="submit-btn" id="btnSubmitFixture">Save Match</button>
-      </form>
-    </div>
-
-    <!-- 4. Update Logo Tab -->
-    <div id="UpdateLogoTab" class="tabcontent">
-      <h3 style="color: var(--admin-red); margin-top: 0;">Update a Team's Logo</h3>
-      <div id="updateLogoMsg" class="message"></div>
-      <form id="updateLogoForm" onsubmit="event.preventDefault(); processLogoUpdate();">
-        <div class="form-group"><label>Select Team</label><select id="logoTeamSelect" required></select></div>
-        <div class="form-group" style="background:#f9fafb; padding:14px; border:1px solid #ddd; border-radius:6px;">
-          <label>Method 1: Paste Direct Image Link (Recommended)</label>
-          <input type="url" id="newTeamLogoLink" placeholder="https://i.imgur.com/example.png">
-          <label style="margin-top:12px;">Method 2: Upload Image File (Max 3MB)</label>
-          <input type="file" id="newTeamLogo" accept="image/*">
-        </div>
-        <button type="submit" class="submit-btn" id="btnUpdateTeamLogo">Save Team Logo</button>
-      </form>
-    </div>
-
-    <!-- 5. Edit Selected Tournament Settings -->
-    <div id="SettingsTab" class="tabcontent">
-      <h3 style="color: var(--admin-red); margin-top: 0;">Edit Selected Tournament Settings</h3>
-      <div id="settingsMsg" class="message"></div>
-      <form id="settingsForm" onsubmit="event.preventDefault(); processSettingsUpdate();">
-        <div class="grid-3">
-          <div class="form-group" style="grid-column: span 2;"><label>Tournament Name</label><input type="text" id="editName" required></div>
-          <div class="form-group">
-            <label>Status</label>
-            <select id="editStatus">
-              <option value="Active">Active</option>
-              <option value="Upcoming">Upcoming</option>
-              <option value="Archived">Archived</option>
-            </select>
-          </div>
-        </div>
-        <div class="grid-3">
-          <div class="form-group"><label>Registration Deadline</label><input type="datetime-local" id="editDeadline"></div>
-          <div class="form-group"><label>Max Players</label><input type="number" id="editMaxP"></div>
-          <div class="form-group"><label>Max Officials</label><input type="number" id="editMaxO"></div>
-        </div>
-        <div class="form-group">
-          <label>Divisions (Show / Hide Men's or Women's)</label>
-          <select id="editDivisions">
-            <option value="Both">Both (Men's & Women's)</option>
-            <option value="Men's Only">Men's Only (Hide Women's)</option>
-            <option value="Women's Only">Women's Only (Hide Men's)</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Tournament Rules (Supports Dhivehi / RTL)</label>
-          <textarea id="editRules" rows="6" dir="rtl"></textarea>
-        </div>
-        <div class="form-group" style="border-top: 1px solid #ddd; padding-top: 12px;">
-          <label>Tournament Logo Link (Recommended)</label>
-          <input type="url" id="editLogoLink" placeholder="https://...">
-          <label style="margin-top:10px;">Or Upload New Logo File</label>
-          <input type="file" id="editLogoFile" accept="image/*">
-        </div>
-        <button type="submit" class="submit-btn" id="btnUpdateSettings">Save Tournament Settings</button>
-      </form>
-    </div>
+          <button type="submit" class="submit-btn" id="btnUpdateSettings">Save Tournament Settings</button>
+        </form>
+      </div>
     </div>
 
     <script>
@@ -370,6 +413,17 @@
       var allTournaments = [];
       var selectedTournament = null;
       var currentTab = 'TournamentsTab';
+      var cachedAdminTeams = [];
+      var KNOCKOUT_SLOTS = [
+        "Winner Group A", "Runner-up Group A",
+        "Winner Group B", "Runner-up Group B",
+        "Winner Group C", "Runner-up Group C",
+        "Winner Group D", "Runner-up Group D",
+        "Winner QF 1", "Winner QF 2", "Winner QF 3", "Winner QF 4",
+        "Winner SF 1", "Winner SF 2",
+        "Loser SF 1", "Loser SF 2",
+        "TBA"
+      ];
 
       function isInsideGAS() {
         return (typeof google !== 'undefined' && google.script && google.script.run);
@@ -382,7 +436,7 @@
             .then(function(res) { return res.json(); })
             .then(function(json) {
               if (json && json.ok) { if (onSuccess) onSuccess(json.data); }
-              else { if (onFailure) onFailure(new Error((json && json.error) || "API error")); }
+              else { if (onFailure) onFailure(new Error((json && json.error) || "Admin API error")); }
             })
             .catch(function(err) { if (onFailure) onFailure(err); });
           return;
@@ -396,26 +450,31 @@
           else if (action === "getTeamsForApproval") runner.getTeamsForApproval(params.tournamentId);
           else if (action === "getTeams") runner.getTeams(params.tournamentId);
           else if (action === "getFixturesForAdmin") runner.getFixturesForAdmin(params.tournamentId);
+          else if (action === "getTopScorersForAdmin") runner.getTopScorersForAdmin(params.tournamentId);
           return;
         }
 
-        // Local Preview Fallback
+        // Local Preview Mock Data
         setTimeout(function() {
           if (action === "getTournaments") {
             onSuccess([
-              { row: 2, id: "VB-2026", sport: "Volleyball", year: "2026", name: "RCI Volleyball 2026", status: "Active", deadline: "", logo: "", rules: "", maxPlayers: 14, maxOfficials: 3, divisions: "Both" },
-              { row: 3, id: "FS-2026", sport: "Futsal", year: "2026", name: "RCI Futsal Cup 2026", status: "Active", deadline: "", logo: "", rules: "", maxPlayers: 12, maxOfficials: 3, divisions: "Men's Only" }
+              { row: 2, id: "FS-2026", sport: "Futsal", year: "2026", name: "RCI Futsal Cup 2026", status: "Active", deadline: "", logo: "", rules: "", maxPlayers: 12, maxOfficials: 3, divisions: "Men's Only" },
+              { row: 3, id: "VB-2026", sport: "Volleyball", year: "2026", name: "RCI Volleyball Tournament 2026", status: "Active", deadline: "", logo: "", rules: "", maxPlayers: 14, maxOfficials: 3, divisions: "Both" }
             ]);
           } else if (action === "getTeamsForApproval") {
-            onSuccess([]);
-          } else if (action === "getTeams") {
-            onSuccess(["ALI SIYAARU", "TEAM JUMPER'S"]);
-          } else if (action === "getFixturesForAdmin") {
             onSuccess([
-              { row: 2, matchId: "Match 01", date: "2026-11-25", time: "20:00", teamA: "ALI SIYAARU", teamB: "TEAM JUMPER'S", venue: "Main Court", status: "Upcoming", result: "-", group: "Group A" }
+              { row: 2, name: "TEAM ALPHA", captain: "Ali", division: "Men's", status: "Approved", group: "Group A" },
+          else if (action === "getFixturesForAdmin") {
+            onSuccess([
+              { row: 2, matchId: "M01", date: "2026-11-25", time: "20:00", teamA: "TEAM ALPHA", teamB: "TEAM BETA", venue: "Main Court", status: "Upcoming", result: "-", group: "Group A" },
+              { row: 3, matchId: "SF1", date: "2026-11-28", time: "21:00", teamA: "Winner Group A", teamB: "Runner-up Group B", venue: "Main Court", status: "Upcoming", result: "-", group: "Semi-Final" }
+            ]);
+          } else if (action === "getTopScorersForAdmin") {
+            onSuccess([
+              { row: 2, playerName: "Mohamed Faruhad", teamName: "TEAM ALPHA", jersey: "12", goals: 7, division: "Men's" }
             ]);
           }
-        }, 100);
+        }, 120);
       }
 
       function adminApiPost(action, payload, onSuccess, onFailure) {
@@ -429,7 +488,7 @@
             .then(function(res) { return res.json(); })
             .then(function(json) {
               if (json && json.ok) { if (onSuccess) onSuccess(json.data); }
-              else { if (onFailure) onFailure(new Error((json && json.error) || "API error")); }
+              else { if (onFailure) onFailure(new Error((json && json.error) || "Admin API error")); }
             })
             .catch(function(err) { if (onFailure) onFailure(err); });
           return;
@@ -449,84 +508,19 @@
           else if (action === "updateMatchScore") runner.updateMatchScore(payload);
           else if (action === "recalculatePointsTable") runner.recalculatePointsTable(payload.tournamentId);
           else if (action === "updateTeamLogo") runner.updateTeamLogo(payload);
+          else if (action === "saveTopScorer") runner.saveTopScorer(payload);
+          else if (action === "deleteTopScorer") runner.deleteTopScorer(payload);
           return;
         }
 
-        // Local Preview Fallback
+        // Local Preview Mock
         setTimeout(function() {
-          if (action === "verifyAdminPassword") onSuccess(payload.password === "admin123");
-          else onSuccess("Saved (Preview Mode - Paste ADMIN_API_URL for live Vercel)");
-        }, 100);
-      }
-
-      window.onload = function() {
-        var pwdInput = document.getElementById('adminPasswordInput');
-        if (pwdInput) pwdInput.focus();
-      };
-
-      function submitAdminLogin() {
-        var pwd = document.getElementById('adminPasswordInput').value;
-        var btn = document.getElementById('btnAdminLogin');
-        var errEl = document.getElementById('adminLoginError');
-        errEl.style.display = "none";
-        btn.disabled = true;
-        btn.innerText = "Checking...";
-
-        adminApiPost("verifyAdminPassword", { password: pwd }, function(isValid) {
-          btn.disabled = false;
-          btn.innerText = "Unlock Admin Panel";
-          if (isValid) {
-            document.getElementById('adminLoginOverlay').style.display = "none";
-            document.getElementById('adminMainContent').style.display = "block";
-            document.getElementById('adminPasswordInput').value = "";
-            document.getElementById("defaultOpen").click();
-            loadTournamentsList();
+          if (action === "verifyAdminPassword") {
+            onSuccess(payload.password === "admin123" || payload.password === "RCI@2026");
           } else {
-            errEl.innerText = "Incorrect password. Please try again.";
-            errEl.style.display = "block";
+            onSuccess("Saved successfully (Preview Mode)");
           }
-        }, function(err) {
-          btn.disabled = false;
-          btn.innerText = "Unlock Admin Panel";
-          errEl.innerText = "Connection Error: " + err.message;
-          errEl.style.display = "block";
-        });
-      }
-
-      function lockAdminPanel() {
-        document.getElementById('adminMainContent').style.display = "none";
-        document.getElementById('adminLoginOverlay').style.display = "block";
-        document.getElementById('adminLoginError').style.display = "none";
-        var pwdInput = document.getElementById('adminPasswordInput');
-        if (pwdInput) { pwdInput.value = ""; pwdInput.focus(); }
-      }
-
-      function openTab(evt, tabName) {
-        currentTab = tabName;
-        var tabcontent = document.getElementsByClassName("tabcontent");
-        for (var i = 0; i < tabcontent.length; i++) {
-          tabcontent[i].style.display = "none";
-        }
-        var tablinks = document.getElementsByClassName("tablinks");
-        for (var j = 0; j < tablinks.length; j++) {
-          tablinks[j].className = tablinks[j].className.replace(" active", "");
-        }
-        var target = document.getElementById(tabName);
-        if (target) target.style.display = "block";
-        if (evt && evt.currentTarget) {
-          evt.currentTarget.className += " active";
-        }
-        var msgs = document.getElementsByClassName("message");
-        for (var k = 0; k < msgs.length; k++) {
-          msgs[k].style.display = "none";
-        }
-      }
-
-      function showMessage(elementId, text) {
-        var el = document.getElementById(elementId);
-        if (!el) return;
-        el.innerText = text;
-        el.style.display = "block";
+        }, 120);
       }
 
       function showError(err) {
@@ -537,14 +531,102 @@
         }
       }
 
+      function showMessage(elementId, text, isError) {
+        var el = document.getElementById(elementId);
+        if (!el) return;
+        el.innerText = text;
+        el.style.display = "block";
+        el.style.color = isError ? "#b91c1c" : "var(--admin-red)";
+        el.style.backgroundColor = isError ? "#fef2f2" : "var(--admin-light)";
+      }
+
+      window.onload = function() {
+        if (sessionStorage.getItem('rciAdminUnlocked') === '1') {
+          unlockAdminUI();
+        }
+      };
+
+      function submitAdminLogin() {
+        var pwd = document.getElementById('adminPasswordInput').value;
+        var btn = document.getElementById('btnAdminLogin');
+        var errEl = document.getElementById('adminLoginError');
+        errEl.style.display = 'none';
+        btn.disabled = true;
+        btn.innerText = 'Checking...';
+
+        adminApiPost("verifyAdminPassword", { password: pwd }, function(isValid) {
+          btn.disabled = false;
+          btn.innerText = 'Unlock Admin Panel';
+          if (isValid) {
+            sessionStorage.setItem('rciAdminUnlocked', '1');
+            unlockAdminUI();
+          } else {
+            errEl.style.display = 'block';
+          }
+        }, function(err) {
+          btn.disabled = false;
+          btn.innerText = 'Unlock Admin Panel';
+          errEl.innerText = 'Connection error: ' + err.message;
+          errEl.style.display = 'block';
+        });
+      }
+
+      function unlockAdminUI() {
+        document.getElementById('adminLoginOverlay').style.display = 'none';
+        document.getElementById('adminMainContent').style.display = 'block';
+        document.getElementById('defaultOpen').click();
+        loadAdminTournaments();
+      }
+
+      function lockAdminPanel() {
+        sessionStorage.removeItem('rciAdminUnlocked');
+        document.getElementById('adminMainContent').style.display = 'none';
+        document.getElementById('adminLoginOverlay').style.display = 'block';
+        document.getElementById('adminPasswordInput').value = '';
+      }
+
+      function openTab(evt, tabName) {
+        currentTab = tabName;
+        var tabcontent = document.getElementsByClassName("tabcontent");
+        for (var i = 0; i < tabcontent.length; i++) { tabcontent[i].style.display = "none"; }
+        var tablinks = document.getElementsByClassName("tablinks");
+        for (var j = 0; j < tablinks.length; j++) { tablinks[j].className = tablinks[j].className.replace(" active", ""); }
+        document.getElementById(tabName).style.display = "block";
+        if (evt && evt.currentTarget) evt.currentTarget.className += " active";
+      }
+
+      function loadAdminTournaments(keepSelectedId) {
+        adminApiGet("getTournaments", {}, function(list) {
+          allTournaments = list || [];
+          var select = document.getElementById('adminTournamentSelect');
+          if (allTournaments.length === 0) {
+            select.innerHTML = '<option value="">No tournaments found</option>';
+            selectedTournament = null;
+            renderTournamentsTable();
+            return;
+          }
+
+          var prevId = keepSelectedId || (selectedTournament ? selectedTournament.id : "");
+          select.innerHTML = allTournaments.map(function(t) {
+            return '<option value="' + t.id + '">' + t.year + ' | ' + t.sport + ' - ' + t.name + ' (' + t.status + ')</option>';
+          }).join('');
+
+          if (prevId && allTournaments.some(function(t) { return t.id === prevId; })) {
+            select.value = prevId;
+          }
+          onAdminTournamentChange();
+          renderTournamentsTable();
+        }, showError);
+      }
+
       function onAdminTournamentChange() {
-        var select = document.getElementById('adminTournamentSelect');
-        var tid = select ? select.value : "";
+        var tid = document.getElementById('adminTournamentSelect').value;
         selectedTournament = allTournaments.find(function(t) { return t.id === tid; }) || null;
+        cachedAdminTeams = [];
         adaptStandingsFormToSport();
 
         if (currentTab === 'ApprovalsTab') loadApprovals();
-        else if (currentTab === 'UpdatePointsTab') loadTeams();
+        else if (currentTab === 'UpdatePointsTab') { loadTeams(); loadAdminTopScorers(); }
         else if (currentTab === 'AddFixtureTab') { loadTeams(); loadAdminFixtures(); }
         else if (currentTab === 'UpdateLogoTab') loadTeams();
         else if (currentTab === 'SettingsTab') populateSettingsForm();
@@ -552,174 +634,167 @@
 
       function adaptStandingsFormToSport() {
         if (!selectedTournament) return;
-        var isVolleyball = String(selectedTournament.sport || "").toLowerCase() === 'volleyball';
-        var drawWrap = document.getElementById('drawFieldWrap');
-        var vbPtsWrap = document.getElementById('volleyballPointsWrap');
-        var sec2 = document.getElementById('section2Title');
-        var lblSW = document.getElementById('lblSW');
-        var lblSL = document.getElementById('lblSL');
-        var lblSDiff = document.getElementById('lblSDiff');
-
-        if (drawWrap) drawWrap.style.display = isVolleyball ? 'none' : 'block';
-        if (vbPtsWrap) vbPtsWrap.style.display = isVolleyball ? 'block' : 'none';
-        if (sec2) sec2.innerText = isVolleyball ? 'SETS' : 'GOALS';
-        if (lblSW) lblSW.innerText = isVolleyball ? 'Sets Won' : 'Goals For (GF)';
-        if (lblSL) lblSL.innerText = isVolleyball ? 'Sets Lost' : 'Goals Against (GA)';
-        if (lblSDiff) lblSDiff.innerText = isVolleyball ? 'Sets +/-' : 'Goal Diff (GD)';
+        var isVolleyball = selectedTournament.sport.toLowerCase() === 'volleyball';
+        var lblSw = document.getElementById('lblSw');
+        var lblSl = document.getElementById('lblSl');
+        var lblPw = document.getElementById('lblPw');
+        var lblPl = document.getElementById('lblPl');
+        if (lblSw) lblSw.innerText = isVolleyball ? 'Sets Won (SW)' : 'Goals For (GF)';
+        if (lblSl) lblSl.innerText = isVolleyball ? 'Sets Lost (SL)' : 'Goals Against (GA)';
+        if (lblPw) lblPw.innerText = isVolleyball ? 'Points Won (PW)' : 'Draws (D)';
+        if (lblPl) lblPl.innerText = isVolleyball ? 'Points Lost (PL)' : 'Unused (0)';
+        var plEl = document.getElementById('pL');
+        if (plEl && plEl.parentElement) plEl.parentElement.style.display = isVolleyball ? '' : 'none';
       }
 
       function loadTournamentsList() {
-        adminApiGet("getTournaments", {}, function(list) {
-          allTournaments = list || [];
-          var select = document.getElementById('adminTournamentSelect');
-          var prevId = select.value;
-          var opts = '';
-          allTournaments.forEach(function(t) {
-            opts += '<option value="' + t.id + '">' + t.year + ' | ' + t.sport + ' - ' + t.name + ' (' + t.status + ')</option>';
-          });
-          select.innerHTML = opts || '<option value="">No tournaments yet</option>';
-          if (prevId && allTournaments.some(function(t) { return t.id === prevId; })) {
-            select.value = prevId;
-          }
-          onAdminTournamentChange();
+        loadAdminTournaments();
+      }
 
-          // Render table
-          var tbody = document.getElementById('tournamentsTableBody');
-          if (allTournaments.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">No tournaments created yet.</td></tr>';
-            return;
-          }
-          tbody.innerHTML = allTournaments.map(function(t) {
-            return '<tr>' +
-              '<td><strong>' + t.year + '</strong></td>' +
-              '<td>' + t.sport + '</td>' +
-              '<td>' + t.name + '</td>' +
-              '<td><select id="tStatus_' + t.row + '" class="status-select">' +
-                '<option value="Active" ' + (t.status === 'Active' ? 'selected' : '') + '>Active</option>' +
-                '<option value="Upcoming" ' + (t.status === 'Upcoming' ? 'selected' : '') + '>Upcoming</option>' +
-                '<option value="Archived" ' + (t.status === 'Archived' ? 'selected' : '') + '>Archived</option>' +
-              '</select></td>' +
-              '<td><button class="status-btn" onclick="saveTournamentStatus(' + t.row + ')">Save</button></td>' +
-            '</tr>';
-          }).join('');
+      function renderTournamentsTable() {
+        var tbody = document.getElementById('tournamentsTableBody');
+        if (!tbody) return;
+        if (!allTournaments || allTournaments.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">No tournaments yet. Create one above!</td></tr>';
+          return;
+        }
+        tbody.innerHTML = allTournaments.map(function(t) {
+          return '<tr>' +
+            '<td style="text-align:center;"><strong>' + t.year + '</strong></td>' +
+            '<td style="text-align:center;">' + t.sport + '</td>' +
+            '<td><strong>' + t.name + '</strong><br><span style="font-size:11px; color:#6b7280;">ID: ' + t.id + ' | ' + (t.divisions || 'Both') + '</span></td>' +
+            '<td style="text-align:center;"><select id="tStat_' + t.row + '" class="status-select">' +
+              '<option value="Active" ' + (t.status === 'Active' ? 'selected' : '') + '>Active</option>' +
+              '<option value="Upcoming" ' + (t.status === 'Upcoming' ? 'selected' : '') + '>Upcoming</option>' +
+              '<option value="Archived" ' + (t.status === 'Archived' ? 'selected' : '') + '>Archived</option>' +
+            '</select></td>' +
+            '<td style="text-align:center;"><button type="button" class="status-btn" onclick="saveTournamentRowStatus(' + t.row + ')">Update</button></td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      function saveTournamentRowStatus(row) {
+        var status = document.getElementById('tStat_' + row).value;
+        adminApiPost("updateTournamentStatus", { row: row, status: status }, function(msg) {
+          showMessage('tournListMsg', msg);
+          loadAdminTournaments();
         }, showError);
       }
+
       function processCreateTournament() {
         var btn = document.getElementById('btnCreateTourn');
         btn.disabled = true;
         btn.innerText = "Creating...";
-        var data = {
+
+        var payload = {
           sport: document.getElementById('newTournSport').value,
           year: document.getElementById('newTournYear').value,
           status: document.getElementById('newTournStatus').value,
           name: document.getElementById('newTournName').value,
+          divisions: document.getElementById('newTournDivisions').value,
           deadline: document.getElementById('newTournDeadline').value,
           maxPlayers: document.getElementById('newTournMaxP').value,
           maxOfficials: document.getElementById('newTournMaxO').value,
-          divisions: document.getElementById('newTournDivisions').value,
           logoLink: document.getElementById('newTournLogoLink').value,
           rules: document.getElementById('newTournRules').value
         };
-        adminApiPost("createTournament", data, function(msg) {
+
+        adminApiPost("createTournament", payload, function(msg) {
           showMessage('createTournMsg', msg);
           document.getElementById('createTournForm').reset();
           btn.disabled = false;
           btn.innerText = "+ Create New Tournament";
-          loadTournamentsList();
-        }, showError);
-      }
-
-      function saveTournamentStatus(row) {
-        var newStatus = document.getElementById('tStatus_' + row).value;
-        adminApiPost("updateTournamentStatus", { row: row, status: newStatus }, function(msg) {
-          showMessage('tournListMsg', msg);
-          loadTournamentsList();
-        }, showError);
+          loadAdminTournaments();
+        }, function(err) {
+          btn.disabled = false;
+          btn.innerText = "+ Create New Tournament";
+          showError(err);
+        });
       }
 
       function loadApprovals() {
         if (!selectedTournament) return;
         var tbody = document.getElementById('approvalsTableBody');
         tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Loading teams...</td></tr>';
+
         adminApiGet("getTeamsForApproval", { tournamentId: selectedTournament.id }, function(teams) {
           if (!teams || teams.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No teams registered for this tournament yet.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No teams registered in this tournament yet.</td></tr>';
             return;
           }
           tbody.innerHTML = teams.map(function(t) {
-            var g = t.group || "";
             return '<tr>' +
               '<td><strong>' + t.name + '</strong></td>' +
-              '<td>' + t.division + '</td>' +
               '<td>' + t.captain + '</td>' +
-              '<td><select id="teamGroup_' + t.row + '" class="status-select">' +
-                '<option value="" ' + (g === '' ? 'selected' : '') + '>- None -</option>' +
-                '<option value="Group A" ' + (g === 'Group A' ? 'selected' : '') + '>Group A</option>' +
-                '<option value="Group B" ' + (g === 'Group B' ? 'selected' : '') + '>Group B</option>' +
-                '<option value="Group C" ' + (g === 'Group C' ? 'selected' : '') + '>Group C</option>' +
-                '<option value="Group D" ' + (g === 'Group D' ? 'selected' : '') + '>Group D</option>' +
+              '<td style="text-align:center;">' + t.division + '</td>' +
+              '<td style="text-align:center;"><select id="grp_' + t.row + '" class="status-select">' +
+                '<option value="" ' + (t.group === '' ? 'selected' : '') + '>- None -</option>' +
+                '<option value="Group A" ' + (t.group === 'Group A' ? 'selected' : '') + '>Group A</option>' +
+                '<option value="Group B" ' + (t.group === 'Group B' ? 'selected' : '') + '>Group B</option>' +
+                '<option value="Group C" ' + (t.group === 'Group C' ? 'selected' : '') + '>Group C</option>' +
+                '<option value="Group D" ' + (t.group === 'Group D' ? 'selected' : '') + '>Group D</option>' +
               '</select></td>' +
-              '<td><select id="teamStatus_' + t.row + '" class="status-select">' +
+              '<td style="text-align:center;"><select id="stat_' + t.row + '" class="status-select">' +
                 '<option value="Pending" ' + (t.status === 'Pending' ? 'selected' : '') + '>Pending</option>' +
                 '<option value="Approved" ' + (t.status === 'Approved' ? 'selected' : '') + '>Approved</option>' +
                 '<option value="Rejected" ' + (t.status === 'Rejected' ? 'selected' : '') + '>Rejected</option>' +
               '</select></td>' +
-              '<td><button class="status-btn" onclick="saveTeamStatus(' + t.row + ')">Update</button></td>' +
+              '<td style="text-align:center;"><button type="button" class="status-btn" onclick="saveTeamStatus(' + t.row + ')">Update</button></td>' +
             '</tr>';
           }).join('');
         }, showError);
       }
 
       function saveTeamStatus(row) {
-        var newStatus = document.getElementById('teamStatus_' + row).value;
-        var newGroup = document.getElementById('teamGroup_' + row).value;
-        adminApiPost("updateTeamStatus", { row: row, status: newStatus, group: newGroup }, function(msg) {
+        var status = document.getElementById('stat_' + row).value;
+        var group = document.getElementById('grp_' + row).value;
+        adminApiPost("updateTeamStatus", { row: row, status: status, group: group }, function(msg) {
           showMessage('approvalMsg', msg);
-          loadApprovals();
         }, showError);
       }
 
-      function loadTeams() {
+      function loadTeams(callback) {
         if (!selectedTournament) return;
         adminApiGet("getTeams", { tournamentId: selectedTournament.id }, function(teams) {
-          var options = '<option value="">Select Team</option>';
-          (teams || []).forEach(function(team) {
+          cachedAdminTeams = teams || [];
+          var teamOnlyOpts = '<option value="">Select Team</option>';
+          cachedAdminTeams.forEach(function(team) {
             var nameStr = String(team || "");
             var safe = nameStr.replace(/"/g, '&quot;');
-            options += '<option value="' + safe + '">' + nameStr + '</option>';
+            teamOnlyOpts += '<option value="' + safe + '">' + nameStr + '</option>';
           });
-          ['updTeam', 'fixTeamA', 'fixTeamB', 'logoTeamSelect'].forEach(function(id) {
+          ['updTeam', 'logoTeamSelect', 'scorerTeamSelect'].forEach(function(id) {
             var el = document.getElementById(id);
-            if (el) el.innerHTML = options;
+            if (el) el.innerHTML = teamOnlyOpts;
           });
+
+          var fixtureOpts = buildFixtureTeamOptions("");
+          ['fixTeamA', 'fixTeamB'].forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) el.innerHTML = fixtureOpts;
+          });
+          if (typeof callback === "function") callback();
         }, showError);
       }
 
-      function submitPointsUpdate() {
-        if (!selectedTournament) return;
-        var btn = document.getElementById('btnUpdatePoints');
-        btn.disabled = true;
-        btn.innerText = "Saving...";
-        var isVolleyball = selectedTournament.sport.toLowerCase() === 'volleyball';
-        var data = {
-          tournamentId: selectedTournament.id,
-          teamName: document.getElementById('updTeam').value,
-          mPld: document.getElementById('updMPld').value,
-          mW: document.getElementById('updMW').value,
-          mL: document.getElementById('updML').value,
-          mPts: document.getElementById('updMPts').value,
-          sW: document.getElementById('updSW').value,
-          sL: document.getElementById('updSL').value,
-          sDiff: document.getElementById('updSDiff').value,
-          pW: isVolleyball ? document.getElementById('updPW').value : document.getElementById('updMD').value,
-          pL: isVolleyball ? document.getElementById('updPL').value : 0,
-          pDiff: isVolleyball ? document.getElementById('updPDiff').value : 0
-        };
-        adminApiPost("updatePointsTable", data, function(msg) {
-          showMessage('updatePointsMsg', msg);
-          btn.disabled = false;
-          btn.innerText = "Save Standings";
-        }, showError);
+      function buildFixtureTeamOptions(selectedVal) {
+        var sel = String(selectedVal || "").trim();
+        var html = '<option value="">Select Team / Slot</option>';
+        html += '<optgroup label="Approved Teams">';
+        cachedAdminTeams.forEach(function(team) {
+          var nameStr = String(team || "");
+          var safe = nameStr.replace(/"/g, '&quot;');
+          html += '<option value="' + safe + '" ' + (nameStr === sel ? 'selected' : '') + '>' + nameStr + '</option>';
+        });
+        html += '</optgroup><optgroup label="Knockout Placeholders">';
+        KNOCKOUT_SLOTS.forEach(function(slot) {
+          html += '<option value="' + slot + '" ' + (slot === sel ? 'selected' : '') + '>' + slot + '</option>';
+        });
+        html += '</optgroup>';
+        if (sel && cachedAdminTeams.indexOf(sel) === -1 && KNOCKOUT_SLOTS.indexOf(sel) === -1) {
+          html += '<option value="' + sel.replace(/"/g, '&quot;') + '" selected>' + sel + '</option>';
+        }
+        return html;
       }
 
       function triggerRecalculatePoints() {
@@ -728,14 +803,122 @@
         btn.disabled = true;
         btn.innerText = "Calculating...";
         adminApiPost("recalculatePointsTable", { tournamentId: selectedTournament.id }, function(msg) {
-          showMessage('updatePointsMsg', msg);
+          showMessage('pointsMsg', msg);
           btn.disabled = false;
           btn.innerText = "⚡ Auto-Calculate from Match Scores";
+        }, function(err) {
+          btn.disabled = false;
+          btn.innerText = "⚡ Auto-Calculate from Match Scores";
+          showError(err);
+        });
+      }
+
+      function loadAdminTopScorers() {
+        if (!selectedTournament) return;
+        var tbody = document.getElementById('adminTopScorersBody');
+        if (!tbody) return;
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Loading scorers...</td></tr>';
+
+        adminApiGet("getTopScorersForAdmin", { tournamentId: selectedTournament.id }, function(list) {
+          if (!list || list.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">No scorers recorded yet.</td></tr>';
+            return;
+          }
+          tbody.innerHTML = list.map(function(s) {
+            return '<tr>' +
+              '<td><strong>' + s.playerName + '</strong></td>' +
+              '<td>' + s.teamName + '</td>' +
+              '<td style="text-align:center;">' + (s.jersey || '-') + '</td>' +
+              '<td style="text-align:center;"><strong>' + s.goals + '</strong></td>' +
+              '<td style="text-align:center;"><button type="button" class="status-btn" onclick="removeTopScorer(' + s.row + ')" style="background:#dc2626;">Delete</button></td>' +
+            '</tr>';
+          }).join('');
         }, showError);
+      }
+
+      function submitTopScorer() {
+        if (!selectedTournament) return;
+        var btn = document.getElementById('btnSaveScorer');
+        btn.disabled = true;
+        btn.innerText = "Saving...";
+
+        var payload = {
+          tournamentId: selectedTournament.id,
+          playerName: document.getElementById('scorerPlayerName').value,
+          teamName: document.getElementById('scorerTeamSelect').value,
+          jersey: document.getElementById('scorerJersey').value,
+          goals: Number(document.getElementById('scorerGoals').value) || 0,
+          division: document.getElementById('scorerDivision').value
+        };
+
+        adminApiPost("saveTopScorer", payload, function(msg) {
+          showMessage('topScorerMsg', msg);
+          document.getElementById('topScorerForm').reset();
+          document.getElementById('scorerGoals').value = "1";
+          btn.disabled = false;
+          btn.innerText = "+ Save Scorer";
+          loadAdminTopScorers();
+        }, function(err) {
+          btn.disabled = false;
+          btn.innerText = "+ Save Scorer";
+          showError(err);
+        });
+      }
+
+      function removeTopScorer(row) {
+        adminApiPost("deleteTopScorer", { row: row }, function(msg) {
+          showMessage('topScorerMsg', msg);
+          loadAdminTopScorers();
+        }, showError);
+      }
+
+      function submitPointsUpdate() {
+        if (!selectedTournament) return;
+        var btn = document.getElementById('btnSubmitPoints');
+        btn.disabled = true;
+        btn.innerText = "Saving...";
+
+        var sW = Number(document.getElementById('sW').value) || 0;
+        var sL = Number(document.getElementById('sL').value) || 0;
+        var pW = Number(document.getElementById('pW').value) || 0;
+        var pL = Number(document.getElementById('pL').value) || 0;
+
+        var payload = {
+          tournamentId: selectedTournament.id,
+          teamName: document.getElementById('updTeam').value,
+          mPld: Number(document.getElementById('mPld').value) || 0,
+          mW: Number(document.getElementById('mW').value) || 0,
+          mL: Number(document.getElementById('mL').value) || 0,
+          mPts: Number(document.getElementById('mPts').value) || 0,
+          sW: sW,
+          sL: sL,
+          sDiff: sW - sL,
+          pW: pW,
+          pL: pL,
+          pDiff: pW - pL
+        };
+
+        adminApiPost("updatePointsTable", payload, function(msg) {
+          showMessage('pointsMsg', msg);
+          btn.disabled = false;
+          btn.innerText = "Save Manual Standings";
+        }, function(err) {
+          btn.disabled = false;
+          btn.innerText = "Save Manual Standings";
+          showError(err);
+        });
       }
 
       function loadAdminFixtures() {
         if (!selectedTournament) return;
+        if (cachedAdminTeams.length === 0) {
+          loadTeams(function() { renderAdminFixturesTable(); });
+        } else {
+          renderAdminFixturesTable();
+        }
+      }
+
+      function renderAdminFixturesTable() {
         var isVolleyball = selectedTournament.sport.toLowerCase() === 'volleyball';
         var thSet = document.getElementById('thSetDetails');
         if (thSet) thSet.style.display = isVolleyball ? '' : 'none';
@@ -767,14 +950,20 @@
               : '';
             var groupTag = m.group ? '<br><span style="display:inline-block; margin-top:3px; padding:2px 7px; border-radius:10px; font-size:11px; font-weight:bold; background:#e0f2fe; color:#0369a1;">' + m.group + '</span>' : '';
 
+            var matchupCell = '<td><div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px;">' +
+              '<select id="mTeamA_' + m.row + '" class="status-select" style="max-width:135px; font-size:12px;">' + buildFixtureTeamOptions(m.teamA) + '</select>' +
+              '<span style="color:#888; font-size:11px;">vs</span>' +
+              '<select id="mTeamB_' + m.row + '" class="status-select" style="max-width:135px; font-size:12px;">' + buildFixtureTeamOptions(m.teamB) + '</select>' +
+            '</div></td>';
+
             return '<tr>' +
               '<td><strong>' + m.matchId + '</strong>' + groupTag + '</td>' +
               '<td style="font-size:12px;">' + m.date + '<br>' + m.time + '</td>' +
-              '<td><strong>' + m.teamA + '</strong> <span style="color:#888;">vs</span> <strong>' + m.teamB + '</strong></td>' +
+              matchupCell +
               '<td><div style="display:flex; align-items:center; justify-content:center; gap:5px;">' +
-                '<input type="number" min="0" id="scA_' + m.row + '" value="' + scoreA + '" placeholder="A" style="width:58px; margin:0; padding:6px; text-align:center; font-weight:bold;">' +
+                '<input type="number" min="0" id="scA_' + m.row + '" value="' + scoreA + '" placeholder="A" style="width:54px; margin:0; padding:6px; text-align:center; font-weight:bold;">' +
                 '<span>-</span>' +
-                '<input type="number" min="0" id="scB_' + m.row + '" value="' + scoreB + '" placeholder="B" style="width:58px; margin:0; padding:6px; text-align:center; font-weight:bold;">' +
+                '<input type="number" min="0" id="scB_' + m.row + '" value="' + scoreB + '" placeholder="B" style="width:54px; margin:0; padding:6px; text-align:center; font-weight:bold;">' +
               '</div></td>' +
               setCell +
               '<td><select id="mStat_' + m.row + '" class="status-select">' +
@@ -782,7 +971,7 @@
                 '<option value="Live" ' + (m.status === 'Live' ? 'selected' : '') + '>Live</option>' +
                 '<option value="Completed" ' + (m.status === 'Completed' ? 'selected' : '') + '>Completed</option>' +
               '</select></td>' +
-              '<td><button type="button" class="status-btn" id="btnSaveSc_' + m.row + '" onclick="saveMatchScore(' + m.row + ')" style="background-color:#0F3D3E;">Save Score</button></td>' +
+              '<td><button type="button" class="status-btn" id="btnSaveSc_' + m.row + '" onclick="saveMatchScore(' + m.row + ')" style="background-color:#0F3D3E;">Save</button></td>' +
             '</tr>';
           }).join('');
         }, showError);
@@ -790,6 +979,8 @@
 
       function saveMatchScore(row) {
         if (!selectedTournament) return;
+        var teamA = document.getElementById('mTeamA_' + row).value;
+        var teamB = document.getElementById('mTeamB_' + row).value;
         var scA = document.getElementById('scA_' + row).value;
         var scB = document.getElementById('scB_' + row).value;
         var setDetEl = document.getElementById('setDet_' + row);
@@ -809,6 +1000,8 @@
         adminApiPost("updateMatchScore", {
           tournamentId: selectedTournament.id,
           row: row,
+          teamA: teamA,
+          teamB: teamB,
           scoreA: scA,
           scoreB: scB,
           setDetails: setDet,
@@ -816,10 +1009,10 @@
         }, function(msg) {
           showMessage('scoreUpdateMsg', msg);
           btn.disabled = false;
-          btn.innerText = "Save Score";
+          btn.innerText = "Save";
         }, function(err) {
           btn.disabled = false;
-          btn.innerText = "Save Score";
+          btn.innerText = "Save";
           showError(err);
         });
       }
@@ -828,8 +1021,9 @@
         if (!selectedTournament) return;
         var btn = document.getElementById('btnSubmitFixture');
         btn.disabled = true;
-        btn.innerText = "Saving...";
-        var data = {
+        btn.innerText = "Saving Match...";
+
+        var payload = {
           tournamentId: selectedTournament.id,
           matchId: document.getElementById('fixId').value,
           date: document.getElementById('fixDate').value,
@@ -839,54 +1033,71 @@
           venue: document.getElementById('fixVenue').value,
           group: document.getElementById('fixGroup').value,
           status: document.getElementById('fixStatus').value,
-          result: document.getElementById('fixResult').value || "-"
+          result: document.getElementById('fixResult').value
         };
-        adminApiPost("addFixture", data, function(msg) {
-          showMessage('addFixtureMsg', msg);
-          document.getElementById('addFixtureForm').reset();
+
+        adminApiPost("addFixture", payload, function(msg) {
+          showMessage('fixtureMsg', msg);
+          document.getElementById('fixtureForm').reset();
           btn.disabled = false;
           btn.innerText = "Save Match";
           loadAdminFixtures();
-        }, showError);
+        }, function(err) {
+          btn.disabled = false;
+          btn.innerText = "Save Match";
+          showError(err);
+        });
       }
 
       function processLogoUpdate() {
         if (!selectedTournament) return;
-        var teamName = document.getElementById('logoTeamSelect').value;
-        var linkInput = document.getElementById('newTeamLogoLink').value;
-        var fileInput = document.getElementById('newTeamLogo');
-        var file = fileInput.files[0];
-
-        if (!teamName) { showMessage('updateLogoMsg', "Error: Please select a team."); return; }
-        if (!linkInput && !file) { showMessage('updateLogoMsg', "Error: Please paste an image link or choose a file."); return; }
-        if (file && file.size > 1024 * 1024 * 3) { showMessage('updateLogoMsg', "Error: Image is too large (Max 3MB)."); return; }
-
         var btn = document.getElementById('btnUpdateTeamLogo');
+        var teamName = document.getElementById('logoTeamSelect').value;
+        var linkVal = document.getElementById('newTeamLogoLink').value.trim();
+        var fileInput = document.getElementById('newTeamLogo');
+
+        if (!teamName) return;
         btn.disabled = true;
         btn.innerText = "Saving Logo...";
 
-        function sendLogo(base64, mime, name) {
+        if (fileInput.files && fileInput.files[0]) {
+          var file = fileInput.files[0];
+          var reader = new FileReader();
+          reader.onload = function(e) {
+            var base64 = e.target.result.split(',')[1];
+            adminApiPost("updateTeamLogo", {
+              tournamentId: selectedTournament.id,
+              teamName: teamName,
+              logoBase64: base64,
+              logoMimeType: file.type,
+              logoName: file.name
+            }, function(msg) {
+              showMessage('updateLogoMsg', msg);
+              document.getElementById('updateLogoForm').reset();
+              btn.disabled = false;
+              btn.innerText = "Save Team Logo";
+            }, function(err) {
+              btn.disabled = false;
+              btn.innerText = "Save Team Logo";
+              showError(err);
+            });
+          };
+          reader.readAsDataURL(file);
+        } else {
           adminApiPost("updateTeamLogo", {
             tournamentId: selectedTournament.id,
             teamName: teamName,
-            logoLink: linkInput,
-            logoBase64: base64,
-            logoMimeType: mime,
-            logoName: name
+            logoLink: linkVal
           }, function(msg) {
             showMessage('updateLogoMsg', msg);
             document.getElementById('updateLogoForm').reset();
             btn.disabled = false;
             btn.innerText = "Save Team Logo";
-          }, showError);
-        }
-
-        if (file && !linkInput) {
-          var reader = new FileReader();
-          reader.onload = function(e) { sendLogo(e.target.result.split(',')[1], file.type, file.name); };
-          reader.readAsDataURL(file);
-        } else {
-          sendLogo(null, null, null);
+          }, function(err) {
+            btn.disabled = false;
+            btn.innerText = "Save Team Logo";
+            showError(err);
+          });
         }
       }
 
@@ -900,50 +1111,54 @@
         document.getElementById('editDivisions').value = selectedTournament.divisions || "Both";
         document.getElementById('editRules').value = selectedTournament.rules || "";
         document.getElementById('editLogoLink').value = selectedTournament.logo || "";
+        document.getElementById('editLogoFile').value = "";
       }
 
       function processSettingsUpdate() {
         if (!selectedTournament) return;
         var btn = document.getElementById('btnUpdateSettings');
         btn.disabled = true;
-        btn.innerText = "Saving...";
-        var file = document.getElementById('editLogoFile').files[0];
-        var link = document.getElementById('editLogoLink').value;
+        btn.innerText = "Saving Settings...";
 
-        function sendSettings(base64, mime, name) {
-          adminApiPost("updateTournamentSettings", {
-            tournamentId: selectedTournament.id,
-            name: document.getElementById('editName').value,
-            status: document.getElementById('editStatus').value,
-            deadline: document.getElementById('editDeadline').value,
-            maxPlayers: document.getElementById('editMaxP').value,
-            maxOfficials: document.getElementById('editMaxO').value,
-            divisions: document.getElementById('editDivisions').value,
-            rules: document.getElementById('editRules').value,
-            logoLink: link,
-            logoBase64: base64,
-            logoMimeType: mime,
-            logoName: name
-          }, function(msg) {
-            showMessage('settingsMsg', msg);
-            btn.disabled = false;
-            btn.innerText = "Save Tournament Settings";
-            document.getElementById('editLogoFile').value = "";
-            loadTournamentsList();
-          }, function(err) {
-            btn.disabled = false;
-            btn.innerText = "Save Tournament Settings";
-            showError(err);
-          });
-        }
+        var payload = {
+          tournamentId: selectedTournament.id,
+          name: document.getElementById('editName').value,
+          status: document.getElementById('editStatus').value,
+          deadline: document.getElementById('editDeadline').value,
+          maxPlayers: document.getElementById('editMaxP').value,
+          maxOfficials: document.getElementById('editMaxO').value,
+          divisions: document.getElementById('editDivisions').value,
+          rules: document.getElementById('editRules').value,
+          logoLink: document.getElementById('editLogoLink').value
+        };
 
-        if (file) {
+        var fileInput = document.getElementById('editLogoFile');
+        if (fileInput.files && fileInput.files[0]) {
+          var file = fileInput.files[0];
           var reader = new FileReader();
-          reader.onload = function(e) { sendSettings(e.target.result.split(',')[1], file.type, file.name); };
+          reader.onload = function(e) {
+            payload.logoBase64 = e.target.result.split(',')[1];
+            payload.logoMimeType = file.type;
+            payload.logoName = file.name;
+            sendSettingsPayload(payload, btn);
+          };
           reader.readAsDataURL(file);
         } else {
-          sendSettings(null, null, null);
+          sendSettingsPayload(payload, btn);
         }
+      }
+
+      function sendSettingsPayload(payload, btn) {
+        adminApiPost("updateTournamentSettings", payload, function(msg) {
+          showMessage('settingsMsg', msg);
+          btn.disabled = false;
+          btn.innerText = "Save Tournament Settings";
+          loadAdminTournaments(selectedTournament.id);
+        }, function(err) {
+          btn.disabled = false;
+          btn.innerText = "Save Tournament Settings";
+          showError(err);
+        });
       }
     </script>
   </body>
