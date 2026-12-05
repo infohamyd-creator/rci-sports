@@ -258,22 +258,54 @@ function registerPlayers(data) {
 function getPointsTable(tournamentId) {
   var ss = SpreadsheetApp.openById(SHEET_ID);
   var sheet = ss.getSheetByName("Points Table");
-  if (!sheet) return [];
-  var lastRow = sheet.getLastRow();
-  if (lastRow < 2) return [];
-  
-  var numCols = Math.max(sheet.getLastColumn(), 16);
-  var raw = sheet.getRange(2, 1, lastRow - 1, numCols).getValues();
+  var rowsMap = {};
   var filtered = [];
-  
-  for (var i = 0; i < raw.length; i++) {
-    if (!raw[i][1]) continue;
-    if (matchesTournament(raw[i][14], tournamentId)) {
-      filtered.push(raw[i].slice(0, 16));
+
+  if (sheet && sheet.getLastRow() >= 2) {
+    var numCols = Math.max(sheet.getLastColumn(), 16);
+    var raw = sheet.getRange(2, 1, sheet.getLastRow() - 1, numCols).getValues();
+    for (var i = 0; i < raw.length; i++) {
+      if (!raw[i][1]) continue;
+      if (matchesTournament(raw[i][14], tournamentId)) {
+        var row = raw[i].slice(0, 16);
+        var key = String(row[1]).trim().toLowerCase();
+        rowsMap[key] = row;
+      }
     }
   }
-  
-  // Sort by PTS (col 5), then Set Diff / Goal Diff (col 8), then Pts Diff / Goals For (col 11 or 6)
+
+  // Include all Approved teams from Registration so standings & groups show even before matches are played
+  var regSheet = ss.getSheetByName("Registration");
+  if (regSheet && regSheet.getLastRow() >= 2) {
+    var rCols = Math.max(regSheet.getLastColumn(), 10);
+    var regData = regSheet.getRange(2, 1, regSheet.getLastRow() - 1, rCols).getValues();
+    for (var j = 0; j < regData.length; j++) {
+      if (!regData[j][1]) continue;
+      if (!matchesTournament(regData[j][8], tournamentId)) continue;
+      var status = String(regData[j][7] || "").trim().toLowerCase();
+      if (status !== "approved") continue;
+
+      var tName = String(regData[j][1]).trim();
+      var tKey = tName.toLowerCase();
+      var tLogo = String(regData[j][5] || "").trim();
+      var tDiv = String(regData[j][6] || "Men's").trim();
+      var tGroup = String(regData[j][9] || "").trim();
+
+      if (rowsMap[tKey]) {
+        if (!rowsMap[tKey][12] || String(rowsMap[tKey][12]).indexOf("No Logo") > -1) rowsMap[tKey][12] = tLogo;
+        if (!rowsMap[tKey][13]) rowsMap[tKey][13] = tDiv;
+        if (tGroup) rowsMap[tKey][15] = tGroup;
+      } else {
+        rowsMap[tKey] = ["-", tName, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, tLogo, tDiv, tournamentId, tGroup];
+      }
+    }
+  }
+
+  Object.keys(rowsMap).forEach(function(k) {
+    filtered.push(rowsMap[k]);
+  });
+
+  // Sort by PTS (col 5), then Set Diff / Goal Diff (col 8), then Pts Diff / Goals For (col 11 or 6), then Team Name
   filtered.sort(function(a, b) {
     var ptsA = Number(a[5]) || 0, ptsB = Number(b[5]) || 0;
     if (ptsB !== ptsA) return ptsB - ptsA;
@@ -281,9 +313,10 @@ function getPointsTable(tournamentId) {
     if (diffB !== diffA) return diffB - diffA;
     var tieA = Number(a[11]) || Number(a[6]) || 0;
     var tieB = Number(b[11]) || Number(b[6]) || 0;
-    return tieB - tieA;
+    if (tieB !== tieA) return tieB - tieA;
+    return String(a[1] || "").localeCompare(String(b[1] || ""));
   });
-  
+
   return filtered;
 }
 
