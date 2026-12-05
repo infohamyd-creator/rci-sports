@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!DOCTYPE html>html
 <html lang="en">
   <head>
     <meta charset="UTF-8">
@@ -220,6 +220,61 @@
       .group-badge { display: inline-block; padding: 3px 9px; border-radius: 12px; font-size: 11px; font-weight: bold; margin-top: 4px; background-color: #e0f2fe; color: #0369a1; }
       .group-b { background-color: #fef3c7; color: #b45309; }
       .group-ko { background-color: #ede9fe; color: #6d28d9; }
+
+      /* Semi-Final Qualifiers Table */
+      .sf-box {
+        margin-top: 24px;
+        background: #f8fafc;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px;
+      }
+      .sf-title {
+        color: var(--primary);
+        margin: 0 0 12px 0;
+        font-size: 18px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .sf-slot-tag {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 999px;
+        margin-bottom: 4px;
+      }
+      .sf-tag-win { background: #d1fae5; color: #065f46; }
+      .sf-tag-run { background: #fef3c7; color: #92400e; }
+
+      /* Top 5 Scorers Leaderboard */
+      .scorers-box {
+        margin-top: 24px;
+        background: #ffffff;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px;
+      }
+      .scorers-title {
+        color: var(--primary);
+        margin: 0 0 12px 0;
+        font-size: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .goal-pill {
+        display: inline-block;
+        background: var(--primary);
+        color: #fff;
+        font-weight: 800;
+        padding: 4px 12px;
+        border-radius: 999px;
+        font-size: 14px;
+      }
 
       /* Team Cards */
       .team-card {
@@ -474,6 +529,7 @@
             .withFailureHandler(onFailure || function() {});
           if (action === "getTournaments") runner.getTournaments();
           else if (action === "getPointsTable") runner.getPointsTable(params.tournamentId);
+          else if (action === "getTopScorers") runner.getTopScorers(params.tournamentId);
           else if (action === "getFixtures") runner.getFixtures(params.tournamentId);
           else if (action === "getTeams") runner.getTeams(params.tournamentId);
           else if (action === "getTeamRoster") runner.getTeamRoster(params.teamName, params.tournamentId);
@@ -505,6 +561,14 @@
                 [2, "TEAM JUMPER'S", 3, 2, 1, 6, 6, 4, 2, 0, 0, 45, "", "Men's", params.tournamentId, ""]
               ]);
             }
+          } else if (action === "getTopScorers") {
+            onSuccess([
+              { rank: 1, playerName: "Mohamed Faruhad", teamName: "TEAM ALPHA", jersey: "12", goals: 7, division: "Men's" },
+              { rank: 2, playerName: "Ibrahim Vishaal", teamName: "TEAM BETA", jersey: "5", goals: 5, division: "Men's" },
+              { rank: 3, playerName: "Abdullo Ziyadh", teamName: "TEAM DELTA", jersey: "8", goals: 4, division: "Men's" },
+              { rank: 4, playerName: "Mohamed Zayan", teamName: "TEAM ALPHA", jersey: "11", goals: 3, division: "Men's" },
+              { rank: 5, playerName: "Ismail Zihan", teamName: "TEAM OMEGA", jersey: "10", goals: 3, division: "Men's" }
+            ]);
           } else if (action === "getFixtures") {
             onSuccess([
               ["M01", "2026-11-25", "20:00", "TEAM ALPHA", "TEAM BETA", "Main Court", "Upcoming", "-", params.tournamentId, "Group A"],
@@ -778,421 +842,530 @@
         var gl = g.toLowerCase();
         var cls = "group-badge";
         if (gl.indexOf("group b") > -1 || gl.indexOf("group d") > -1) cls += " group-b";
-        else if (gl.indexOf("final") > -1 || gl.indexOf("3rd") > -1 || gl.indexOf("knockout") > -1) cls += " group-ko";
+        else if (gl.indexOf("quarter") > -1 || gl.indexOf("semi") > -1 || gl.indexOf("final") > -1 || gl.indexOf("3rd") > -1 || gl.indexOf("knockout") > -1) cls += " group-ko";
         return '<span class="' + cls + '">' + g + '</span>';
       }
 
-      function getDivisionVisibility(divSetting) {
-        var d = String(divSetting || "Both").trim().toLowerCase().replace(/[’']/g, "'");
-        if (d.indexOf("men's only") > -1 || d.indexOf("mens only") > -1 || d.indexOf("hide women") > -1) {
+      function getDivisionVisibility(divisionsSetting) {
+        var d = String(divisionsSetting || "Both").trim().toLowerCase();
+        if (d.indexOf("men's only") > -1 || d === "men" || d === "mens") {
           return { showMens: true, showWomens: false };
         }
-        if (d.indexOf("women's only") > -1 || d.indexOf("womens only") > -1 || d.indexOf("hide men") > -1) {
+        if (d.indexOf("women's only") > -1 || d === "women" || d === "womens") {
           return { showMens: false, showWomens: true };
         }
-        var isMensOnly = (d.indexOf("men") > -1 && d.indexOf("women") === -1 && d.indexOf("both") === -1);
-        var isWomensOnly = (d.indexOf("women") > -1 && d.indexOf("both") === -1);
-        return {
-          showMens: !isWomensOnly,
-          showWomens: !isMensOnly
-        };
+        return { showMens: true, showWomens: true };
       }
 
       function loadTeamDropdown() {
         var select = document.getElementById('playerTeamName');
-        if (!select || !currentTournament) return;
+        if (!currentTournament) {
+          select.innerHTML = '<option value="">No active tournament</option>';
+          return;
+        }
         select.innerHTML = '<option value="">Loading approved teams...</option>';
         apiGet("getTeams", { tournamentId: currentTournament.id }, function(teams) {
           if (!teams || teams.length === 0) {
-            select.innerHTML = '<option value="">No approved teams yet</option>';
+            select.innerHTML = '<option value="">No approved teams in this tournament yet</option>';
             return;
           }
-          select.innerHTML = '<option value="">Select Approved Team</option>' +
-            teams.map(function(t) {
-              var safe = String(t.name || "").replace(/"/g, '&quot;');
-              return '<option value="' + safe + '">' + t.name + '</option>';
-            }).join('');
-        }, function(err) {
-          select.innerHTML = '<option value="">Error loading teams</option>';
+          var opts = '<option value="">Select Approved Team</option>';
+          teams.forEach(function(t) {
+            var safeVal = t.name.replace(/"/g, '&quot;');
+            opts += '<option value="' + safeVal + '">' + t.name + ' (' + t.division + ')</option>';
+          });
+          select.innerHTML = opts;
+        });
+      }
+
+      function renderStandingsTableHtml(title, rows, isVolleyball) {
+        var html = '<h3 style="color: var(--primary); margin-top: 10px; margin-bottom: 10px;">' + title + '</h3>';
+        html += '<div style="overflow-x:auto;"><table><thead>';
+        if (isVolleyball) {
+          html += '<tr>' +
+            '<th rowspan="2" class="main-header-teal" style="width:45px;">#</th>' +
+            '<th rowspan="2" class="main-header-teal" style="text-align:left;">TEAM</th>' +
+            '<th colspan="4" class="main-header-dark">MATCHES</th>' +
+            '<th colspan="3" class="main-header-teal">SETS</th>' +
+            '<th colspan="3" class="main-header-dark">POINTS</th>' +
+          '</tr><tr>' +
+            '<th class="sub-th-dark">PLD</th><th class="sub-th-dark">W</th><th class="sub-th-dark">L</th><th class="sub-th-dark">PTS</th>' +
+            '<th class="sub-th">SW</th><th class="sub-th">SL</th><th class="sub-th">+/-</th>' +
+            '<th class="sub-th-dark">PW</th><th class="sub-th-dark">PL</th><th class="sub-th-dark">+/-</th>' +
+          '</tr>';
+        } else {
+          html += '<tr>' +
+            '<th rowspan="2" class="main-header-teal" style="width:45px;">#</th>' +
+            '<th rowspan="2" class="main-header-teal" style="text-align:left;">TEAM</th>' +
+            '<th colspan="5" class="main-header-dark">MATCHES</th>' +
+            '<th colspan="3" class="main-header-teal">GOALS</th>' +
+          '</tr><tr>' +
+            '<th class="sub-th-dark">PLD</th><th class="sub-th-dark">W</th><th class="sub-th-dark">D</th><th class="sub-th-dark">L</th><th class="sub-th-dark">PTS</th>' +
+            '<th class="sub-th">GF</th><th class="sub-th">GA</th><th class="sub-th">GD</th>' +
+          '</tr>';
+        }
+        html += '</thead><tbody>';
+
+        if (!rows || rows.length === 0) {
+          var colspan = isVolleyball ? 12 : 10;
+          html += '<tr><td colspan="' + colspan + '" style="text-align:center;">No standings recorded yet.</td></tr>';
+        } else {
+          rows.forEach(function(r, idx) {
+            var logoUrl = fixImageLink(r[12]) || PLACEHOLDER_LOGO;
+            var rankNum = idx + 1;
+            if (isVolleyball) {
+              html += '<tr>' +
+                '<td><span class="rank-circle">' + rankNum + '</span></td>' +
+                '<td><div class="team-cell"><img class="team-logo" src="' + logoUrl + '" onerror="this.onerror=null; this.src=\'' + PLACEHOLDER_LOGO + '\';" referrerpolicy="no-referrer"><span>' + r[1] + '</span></div></td>' +
+                '<td>' + r[2] + '</td><td>' + r[3] + '</td><td>' + r[4] + '</td><td><strong>' + r[5] + '</strong></td>' +
+                '<td>' + r[6] + '</td><td>' + r[7] + '</td><td>' + r[8] + '</td>' +
+                '<td>' + r[9] + '</td><td>' + r[10] + '</td><td>' + r[11] + '</td>' +
+              '</tr>';
+            } else {
+              var draws = r[9] || 0;
+              html += '<tr>' +
+                '<td><span class="rank-circle">' + rankNum + '</span></td>' +
+                '<td><div class="team-cell"><img class="team-logo" src="' + logoUrl + '" onerror="this.onerror=null; this.src=\'' + PLACEHOLDER_LOGO + '\';" referrerpolicy="no-referrer"><span>' + r[1] + '</span></div></td>' +
+                '<td>' + r[2] + '</td><td>' + r[3] + '</td><td>' + draws + '</td><td>' + r[4] + '</td><td><strong>' + r[5] + '</strong></td>' +
+                '<td>' + r[6] + '</td><td>' + r[7] + '</td><td>' + r[8] + '</td>' +
+              '</tr>';
+            }
+          });
+        }
+        html += '</tbody></table></div>';
+        return html;
+      }
+
+      function renderDivisionWithGroups(divLabel, divRows, isVolleyball) {
+        var groupsMap = {};
+        var ungrouped = [];
+        divRows.forEach(function(r) {
+          var g = String(r[15] || "").trim();
+          if (g) {
+            if (!groupsMap[g]) groupsMap[g] = [];
+            groupsMap[g].push(r);
+          } else {
+            ungrouped.push(r);
+          }
+        });
+
+        var groupNames = Object.keys(groupsMap).sort();
+        if (groupNames.length === 0) {
+          return renderStandingsTableHtml(divLabel + " Standings", divRows, isVolleyball);
+        }
+
+        var out = "";
+        groupNames.forEach(function(gName) {
+          out += renderStandingsTableHtml(divLabel + " — " + gName, groupsMap[gName], isVolleyball);
+        });
+        if (ungrouped.length > 0) {
+          out += renderStandingsTableHtml(divLabel + " — Other Teams", ungrouped, isVolleyball);
+        }
+
+        // Build Semi-Final Qualifiers Table when both Group A and Group B exist
+        var groupA = groupsMap["Group A"] || [];
+        var groupB = groupsMap["Group B"] || [];
+        if (groupA.length > 0 || groupB.length > 0) {
+          out += renderSemiFinalQualifiersTable(divLabel, groupA, groupB);
+        }
+
+        return out;
+      }
+
+      function formatQualifierSlot(teamRow, fallbackLabel, badgeClass, badgeText) {
+        if (!teamRow) {
+          return '<div><span class="sf-slot-tag ' + badgeClass + '">' + badgeText + '</span><br><span style="color:#6b7280; font-style:italic;">' + fallbackLabel + '</span></div>';
+        }
+        var logoUrl = fixImageLink(teamRow[12]) || PLACEHOLDER_LOGO;
+        var pts = Number(teamRow[5]) || 0;
+        var diff = Number(teamRow[8]) || 0;
+        var diffStr = (diff > 0 ? "+" + diff : String(diff));
+        return '<div style="display:flex; flex-direction:column; align-items:center; gap:4px;">' +
+          '<span class="sf-slot-tag ' + badgeClass + '">' + badgeText + '</span>' +
+          '<div class="team-cell" style="justify-content:center; text-align:center;">' +
+            '<img class="team-logo" src="' + logoUrl + '" onerror="this.onerror=null; this.src=\'' + PLACEHOLDER_LOGO + '\';" referrerpolicy="no-referrer">' +
+            '<span>' + teamRow[1] + '</span>' +
+          '</div>' +
+          '<span style="font-size:11px; color:#4b5563;">' + pts + ' PTS • Diff: ' + diffStr + '</span>' +
+        '</div>';
+      }
+
+      function renderSemiFinalQualifiersTable(divLabel, groupA, groupB) {
+        var winA = groupA[0] || null;
+        var runA = groupA[1] || null;
+        var winB = groupB[0] || null;
+        var runB = groupB[1] || null;
+
+        // Semi-Final 1: Group B Winner vs Group A Runner-up
+        // Semi-Final 2: Group A Winner vs Group B Runner-up
+        var html = '<div class="sf-box">';
+        html += '<h3 class="sf-title">🏆 ' + divLabel + ' — Semi-Final Qualifiers</h3>';
+        html += '<div style="overflow-x:auto;"><table style="margin-bottom:0;"><thead><tr>';
+        html += '<th class="main-header-dark" style="width:130px;">SEMI-FINAL</th>';
+        html += '<th class="main-header-teal">TEAM 1</th>';
+        html += '<th class="main-header-dark" style="width:60px;">VS</th>';
+        html += '<th class="main-header-teal">TEAM 2</th>';
+        html += '</tr></thead><tbody>';
+
+        html += '<tr>';
+        html += '<td><strong>Semi-Final 1</strong><br><span style="font-size:11px; color:#6b7280;">1B vs 2A</span></td>';
+        html += '<td>' + formatQualifierSlot(winB, "Winner Group B", "sf-tag-win", "Group B Winner") + '</td>';
+        html += '<td><span style="font-weight:bold; color:#4b5563;">VS</span></td>';
+        html += '<td>' + formatQualifierSlot(runA, "Runner-up Group A", "sf-tag-run", "Group A Runner-up") + '</td>';
+        html += '</tr>';
+
+        html += '<tr>';
+        html += '<td><strong>Semi-Final 2</strong><br><span style="font-size:11px; color:#6b7280;">1A vs 2B</span></td>';
+        html += '<td>' + formatQualifierSlot(winA, "Winner Group A", "sf-tag-win", "Group A Winner") + '</td>';
+        html += '<td><span style="font-weight:bold; color:#4b5563;">VS</span></td>';
+        html += '<td>' + formatQualifierSlot(runB, "Runner-up Group B", "sf-tag-run", "Group B Runner-up") + '</td>';
+        html += '</tr>';
+
+        html += '<tr style="background-color:#faf5ff;">';
+        html += '<td><strong>🏆 Final</strong><br><span style="font-size:11px; color:#6b7280;">SF1 Winner vs SF2 Winner</span></td>';
+        html += '<td>' + formatQualifierSlot(null, "Winner Semi-Final 1", "sf-tag-fin", "Semi-Final 1 Winner") + '</td>';
+        html += '<td><span style="font-weight:bold; color:#5b21b6;">VS</span></td>';
+        html += '<td>' + formatQualifierSlot(null, "Winner Semi-Final 2", "sf-tag-fin", "Semi-Final 2 Winner") + '</td>';
+        html += '</tr>';
+
+        html += '</tbody></table></div></div>';
+        return html;
+      }
+
+      function loadPointsTable() {
+        var container = document.getElementById('pointsTableContainer');
+        if (!currentTournament) {
+          container.innerHTML = '<div style="text-align:center; padding:20px;">No tournament selected.</div>';
+          return;
+        }
+        container.innerHTML = '<div style="text-align:center; padding:20px;">Loading standings...</div>';
+        var isVolleyball = currentTournament.sport.toLowerCase() === 'volleyball';
+        var vis = getDivisionVisibility(currentTournament.divisions);
+
+        apiGet("getPointsTable", { tournamentId: currentTournament.id }, function(data) {
+          var mens = [], womens = [];
+          (data || []).forEach(function(row) {
+            var div = String(row[13] || "Men's").trim().toLowerCase();
+            if (div.startsWith("women")) womens.push(row);
+            else mens.push(row);
+          });
+
+          var html = "";
+          if (vis.showMens) {
+            html += renderDivisionWithGroups("Men's Division", mens, isVolleyball);
+          }
+          if (vis.showWomens && (womens.length > 0 || !vis.showMens)) {
+            html += '<div style="margin-top:25px;">' + renderDivisionWithGroups("Women's Division", womens, isVolleyball) + '</div>';
+          }
+          html += '<div id="topScorersSection">' + renderTopScorersHtml([], isVolleyball) + '</div>';
+          container.innerHTML = html || '<div style="text-align:center; padding:20px;">No standings available.</div>';
+          loadTopScorers(isVolleyball);
+        });
+      }
+
+      function loadTopScorers(isVolleyball) {
+        if (!currentTournament) return;
+        apiGet("getTopScorers", { tournamentId: currentTournament.id }, function(scorers) {
+          var sec = document.getElementById('topScorersSection');
+          if (sec) {
+            sec.innerHTML = renderTopScorersHtml(scorers || [], isVolleyball);
+          }
+        }, function() {});
+      }
+
+      function renderTopScorersHtml(scorers, isVolleyball) {
+        var unitLabel = isVolleyball ? "PTS" : "GOALS";
+        var html = '<div class="scorers-box">';
+        html += '<h3 class="scorers-title"><span>⚽ Top 5 Scorers</span><span style="font-size:12px; color:#6b7280; font-weight:600;">Tournament Golden Boot Standings</span></h3>';
+        html += '<div style="overflow-x:auto;"><table style="margin-bottom:0;"><thead><tr>';
+        html += '<th class="main-header-teal" style="width:45px;">#</th>';
+        html += '<th class="main-header-teal" style="text-align:left;">PLAYER</th>';
+        html += '<th class="main-header-dark" style="text-align:left;">TEAM</th>';
+        html += '<th class="main-header-teal" style="width:75px;">#JSY</th>';
+        html += '<th class="main-header-dark" style="width:95px;">' + unitLabel + '</th>';
+        html += '</tr></thead><tbody>';
+
+        var top5 = (scorers || []).slice(0, 5);
+        if (top5.length === 0) {
+          html += '<tr><td colspan="5" style="text-align:center; color:#6b7280;">No scorer stats recorded yet.</td></tr>';
+        } else {
+          top5.forEach(function(s, idx) {
+            var rankNum = idx + 1;
+            var badgeBg = rankNum === 1 ? 'background:#d97706;' : (rankNum === 2 ? 'background:#6b7280;' : (rankNum === 3 ? 'background:#b45309;' : ''));
+            html += '<tr>' +
+              '<td><span class="rank-circle" style="' + badgeBg + '">' + rankNum + '</span></td>' +
+              '<td style="text-align:left; font-weight:bold;">' + (s.playerName || "-") + '</td>' +
+              '<td style="text-align:left;">' + (s.teamName || "-") + '</td>' +
+              '<td><strong>' + (s.jersey || "-") + '</strong></td>' +
+              '<td><span class="goal-pill">' + (Number(s.goals) || 0) + '</span></td>' +
+            '</tr>';
+          });
+        }
+
+        html += '</tbody></table></div></div>';
+        return html;
+      }
+
+      function loadFixtures() {
+        var tbody = document.getElementById('fixturesTableBody');
+        if (!currentTournament) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No tournament selected.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Loading schedule...</td></tr>';
+
+        apiGet("getTeams", { tournamentId: currentTournament.id }, function(teams) {
+          var logoMap = {};
+          (teams || []).forEach(function(t) { logoMap[t.name.toLowerCase()] = fixImageLink(t.logo); });
+
+          apiGet("getFixtures", { tournamentId: currentTournament.id }, function(fixtures) {
+            if (!fixtures || fixtures.length === 0) {
+              tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No matches scheduled yet.</td></tr>';
+              return;
+            }
+            var html = "";
+            fixtures.forEach(function(m) {
+              var teamA = String(m[3] || "").trim();
+              var teamB = String(m[4] || "").trim();
+              var logoA = logoMap[teamA.toLowerCase()] || PLACEHOLDER_LOGO;
+              var logoB = logoMap[teamB.toLowerCase()] || PLACEHOLDER_LOGO;
+              var groupBadge = getGroupBadgeHtml(m[9]);
+
+              var matchupHtml = '<div style="display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap;">' +
+                '<div style="display:flex; align-items:center; gap:6px;"><img class="team-logo" src="' + logoA + '" onerror="this.onerror=null; this.src=\'' + PLACEHOLDER_LOGO + '\';" referrerpolicy="no-referrer"><strong>' + teamA + '</strong></div>' +
+                '<span style="color:#888; font-weight:bold; font-size:12px;">VS</span>' +
+                '<div style="display:flex; align-items:center; gap:6px;"><strong>' + teamB + '</strong><img class="team-logo" src="' + logoB + '" onerror="this.onerror=null; this.src=\'' + PLACEHOLDER_LOGO + '\';" referrerpolicy="no-referrer"></div>' +
+              '</div>';
+
+              html += '<tr>' +
+                '<td><strong>' + m[0] + '</strong>' + (groupBadge ? '<br>' + groupBadge : '') + '</td>' +
+                '<td>' + m[1] + '<br><span style="font-size:12px; color:#555;">' + m[2] + '</span></td>' +
+                '<td>' + matchupHtml + '</td>' +
+                '<td>' + m[5] + '</td>' +
+                '<td>' + getStatusBadge(m[6]) + '</td>' +
+                '<td><strong>' + (m[7] || "-") + '</strong></td>' +
+              '</tr>';
+            });
+            tbody.innerHTML = html;
+          });
         });
       }
 
       function loadApprovedTeams() {
-        document.getElementById('teamDirectoryView').style.display = "block";
-        document.getElementById('teamDetailView').style.display = "none";
-        if (!currentTournament) return;
-
-        var directory = document.getElementById('approvedTeamsDirectory');
-        directory.innerHTML = '<div style="text-align:center; grid-column: 1 / -1;">Loading teams...</div>';
+        showTeamDirectory();
+        var dir = document.getElementById('approvedTeamsDirectory');
+        if (!currentTournament) {
+          dir.innerHTML = '<p style="text-align:center; grid-column: 1 / -1;">No tournament selected.</p>';
+          return;
+        }
+        dir.innerHTML = '<div style="text-align:center; grid-column: 1 / -1;">Loading teams...</div>';
+        var vis = getDivisionVisibility(currentTournament.divisions);
 
         apiGet("getTeams", { tournamentId: currentTournament.id }, function(teams) {
-          if (!teams || teams.length === 0) {
-            currentApprovedTeams = [];
-            directory.innerHTML = "<p style='text-align:center; grid-column: 1 / -1; color:#6b7280;'>No approved teams in this tournament yet.</p>";
+          currentApprovedTeams = (teams || []).filter(function(t) {
+            var isW = String(t.division || "").toLowerCase().startsWith("women");
+            if (isW && !vis.showWomens) return false;
+            if (!isW && !vis.showMens) return false;
+            return true;
+          });
+
+          if (currentApprovedTeams.length === 0) {
+            dir.innerHTML = '<p style="text-align:center; grid-column: 1 / -1;">No approved teams in this tournament yet.</p>';
             return;
           }
-          currentApprovedTeams = teams.map(function(t, idx) {
-            return { name: t.name, logo: t.logo, division: t.division, group: t.group || "", _idx: idx };
+
+          var html = "";
+          currentApprovedTeams.forEach(function(team, idx) {
+            var safeLogo = fixImageLink(team.logo) || PLACEHOLDER_LOGO;
+            var groupTag = team.group ? ' • <strong style="color:var(--primary);">' + team.group + '</strong>' : '';
+            html += '<div class="team-card" onclick="viewTeamRosterByIndex(' + idx + ')">' +
+              '<img src="' + safeLogo + '" onerror="this.onerror=null; this.src=\'' + PLACEHOLDER_LOGO + '\';" referrerpolicy="no-referrer">' +
+              '<div><strong style="color: var(--primary); font-size: 16px;">' + team.name + '</strong><br>' +
+              '<span style="font-size: 12px; color: #555;">' + team.division + ' Division' + groupTag + '</span><br>' +
+              '<span style="font-size: 11px; color: #10b981; font-weight: bold;">Tap to view roster →</span></div>' +
+            '</div>';
           });
-          var vis = getDivisionVisibility(currentTournament.divisions);
-          var showMens = vis.showMens;
-          var showWomens = vis.showWomens;
-
-          var mensTeams = currentApprovedTeams.filter(function(t) { return !t.division.toLowerCase().includes("women"); });
-          var womensTeams = currentApprovedTeams.filter(function(t) { return t.division.toLowerCase().includes("women"); });
-          var dirHtml = "";
-
-          function renderTeamCards(title, list) {
-            if (list.length === 0) return "";
-            var html = '<h4 style="grid-column: 1 / -1; color: var(--primary); border-bottom: 2px solid var(--primary); padding-bottom: 5px; margin: 10px 0 4px 0;">' + title + '</h4>';
-            list.forEach(function(team) {
-              var logoSrc = fixImageLink(team.logo) || PLACEHOLDER_LOGO;
-              var gBadge = team.group ? ' ' + getGroupBadgeHtml(team.group) : '';
-              html += '<div class="team-card" onclick="viewTeamRosterByIndex(' + team._idx + ')">' +
-                '<img src="' + logoSrc + '" onerror="this.onerror=null; this.src=\'' + PLACEHOLDER_LOGO + '\';" referrerpolicy="no-referrer">' +
-                '<div><strong style="color: var(--primary); font-size: 15px;">' + team.name + '</strong><br><span style="font-size: 12px; color: #6b7280;">' + team.division + '</span>' + gBadge + '</div>' +
-              '</div>';
-            });
-            return html;
-          }
-
-          if (showMens) dirHtml += renderTeamCards("Men's Division", mensTeams);
-          if (showWomens) dirHtml += renderTeamCards("Women's Division", womensTeams);
-          directory.innerHTML = dirHtml || "<p style='text-align:center; grid-column: 1 / -1; color:#6b7280;'>No approved teams in this tournament yet.</p>";
-        }, function(err) {
-          directory.innerHTML = "<p style='text-align:center; grid-column: 1 / -1; color:#b91c1c;'>Error loading teams: " + err.message + "</p>";
+          dir.innerHTML = html;
         });
+      }
+
+      function showTeamDirectory() {
+        document.getElementById('teamDirectoryView').style.display = 'block';
+        document.getElementById('teamDetailView').style.display = 'none';
       }
 
       function viewTeamRosterByIndex(idx) {
         var team = currentApprovedTeams[idx];
         if (!team) return;
-        var teamName = team.name;
-        var logoUrl = fixImageLink(team.logo) || PLACEHOLDER_LOGO;
-        var division = team.division;
+        document.getElementById('teamDirectoryView').style.display = 'none';
+        document.getElementById('teamDetailView').style.display = 'block';
 
-        document.getElementById('teamDirectoryView').style.display = "none";
-        document.getElementById('teamDetailView').style.display = "block";
-        document.getElementById('detailTeamName').innerText = teamName;
-        document.getElementById('detailTeamDiv').innerText = division + " • " + (currentTournament ? currentTournament.name : "");
-        document.getElementById('detailTeamLogo').src = logoUrl;
+        document.getElementById('detailTeamName').innerText = team.name;
+        document.getElementById('detailTeamDiv').innerText = team.division + " Division" + (team.group ? " • " + team.group : "");
+        document.getElementById('detailTeamLogo').src = fixImageLink(team.logo) || PLACEHOLDER_LOGO;
 
-        document.getElementById('detailPlayersBody').innerHTML = '<tr><td colspan="3">Loading roster...</td></tr>';
-        document.getElementById('detailOfficialsBody').innerHTML = '<tr><td colspan="2">Loading officials...</td></tr>';
+        var pBody = document.getElementById('detailPlayersBody');
+        var oBody = document.getElementById('detailOfficialsBody');
+        pBody.innerHTML = '<tr><td colspan="3">Loading players...</td></tr>';
+        oBody.innerHTML = '<tr><td colspan="2">Loading officials...</td></tr>';
 
-        apiGet("getTeamRoster", {
-          teamName: teamName,
-          tournamentId: currentTournament ? currentTournament.id : ""
-        }, function(roster) {
-          var pHtml = "", oHtml = "";
-          var officialsRoles = ["manager", "coach", "assistant coach", "medic", "official"];
+        apiGet("getTeamRoster", { teamName: team.name, tournamentId: currentTournament ? currentTournament.id : "" }, function(roster) {
+          var playersHtml = "", officialsHtml = "";
+          var officialRoles = ['manager', 'coach', 'assistant coach', 'medic', 'official'];
 
-          (roster || []).forEach(function(person) {
-            var posLower = String(person.position || "").trim().toLowerCase();
-            if (officialsRoles.includes(posLower)) {
-              oHtml += '<tr><td><strong>' + person.name + '</strong></td><td>' + person.position + '</td></tr>';
+          (roster || []).forEach(function(m) {
+            var posLower = (m.position || "").toLowerCase();
+            if (officialRoles.includes(posLower) || m.jersey === 'N/A') {
+              officialsHtml += '<tr><td>' + m.name + '</td><td>' + m.position + '</td></tr>';
             } else {
-              pHtml += '<tr><td><strong>' + person.name + '</strong></td><td>' + (person.jersey || '-') + '</td><td>' + (person.position || 'Player') + '</td></tr>';
+              playersHtml += '<tr><td>' + m.name + '</td><td><strong>' + (m.jersey || '-') + '</strong></td><td>' + (m.position || 'Player') + '</td></tr>';
             }
           });
 
-          document.getElementById('detailPlayersBody').innerHTML = pHtml !== "" ? pHtml : '<tr><td colspan="3">No players registered yet.</td></tr>';
-          document.getElementById('detailOfficialsBody').innerHTML = oHtml !== "" ? oHtml : '<tr><td colspan="2">No officials registered yet.</td></tr>';
-        }, function(error) {
-          document.getElementById('detailPlayersBody').innerHTML = '<tr><td colspan="3" style="color:#dc3545;">Error: ' + error.message + '</td></tr>';
-        });
-      }
-
-      function showTeamDirectory() {
-        document.getElementById('teamDetailView').style.display = "none";
-        document.getElementById('teamDirectoryView').style.display = "block";
-      }
-
-      function loadPointsTable() {
-        if (!currentTournament) return;
-        document.getElementById('pointsTableContainer').innerHTML = '<div style="text-align:center; padding:20px;">Loading standings...</div>';
-        var isVolleyball = currentTournament.sport.toLowerCase() === 'volleyball';
-
-        apiGet("getPointsTable", { tournamentId: currentTournament.id }, function(data) {
-          var rowsData = data || [];
-          var mens = rowsData.filter(function(r) { return !String(r[13] || "").toLowerCase().includes("women"); });
-          var womens = rowsData.filter(function(r) { return String(r[13] || "").toLowerCase().includes("women"); });
-
-          function buildVolleyballRows(rows) {
-            if (rows.length === 0) return '<tr><td colspan="12" style="text-align:center;">No standings data yet.</td></tr>';
-            return rows.map(function(row, idx) {
-              var logoSrc = fixImageLink(row[12]) || PLACEHOLDER_LOGO;
-              return '<tr>' +
-                '<td><div class="rank-circle">' + (idx + 1) + '</div></td>' +
-                '<td><div class="team-cell"><img src="' + logoSrc + '" onerror="this.onerror=null; this.src=\'' + PLACEHOLDER_LOGO + '\';" class="team-logo" referrerpolicy="no-referrer"><span>' + (row[1] || 'TBA') + '</span></div></td>' +
-                '<td>' + (row[2] || '0') + '</td><td>' + (row[3] || '0') + '</td><td>' + (row[4] || '0') + '</td><td><strong>' + (row[5] || '0') + '</strong></td>' +
-                '<td>' + (row[6] || '0') + '</td><td>' + (row[7] || '0') + '</td><td>' + (row[8] || '0') + '</td>' +
-                '<td>' + (row[9] || '0') + '</td><td>' + (row[10] || '0') + '</td><td>' + (row[11] || '0') + '</td>' +
-              '</tr>';
-            }).join('');
-          }
-
-          function buildGoalSportRows(rows) {
-            if (rows.length === 0) return '<tr><td colspan="10" style="text-align:center;">No standings data yet.</td></tr>';
-            return rows.map(function(row, idx) {
-              var logoSrc = fixImageLink(row[12]) || PLACEHOLDER_LOGO;
-              return '<tr>' +
-                '<td><div class="rank-circle">' + (idx + 1) + '</div></td>' +
-                '<td><div class="team-cell"><img src="' + logoSrc + '" onerror="this.onerror=null; this.src=\'' + PLACEHOLDER_LOGO + '\';" class="team-logo" referrerpolicy="no-referrer"><span>' + (row[1] || 'TBA') + '</span></div></td>' +
-                '<td>' + (row[2] || '0') + '</td>' +
-                '<td>' + (row[3] || '0') + '</td>' +
-                '<td>' + (row[9] || '0') + '</td>' +
-                '<td>' + (row[4] || '0') + '</td>' +
-                '<td>' + (row[6] || '0') + '</td>' +
-                '<td>' + (row[7] || '0') + '</td>' +
-                '<td>' + (row[8] || '0') + '</td>' +
-                '<td><strong>' + (row[5] || '0') + '</strong></td>' +
-              '</tr>';
-            }).join('');
-          }
-
-          function renderDivisionTable(title, rows) {
-            if (isVolleyball) {
-              return '<h3 style="color: var(--primary); margin-top: 20px; text-align: center; text-transform: uppercase;">' + title + '</h3>' +
-                '<div style="overflow-x:auto;"><table><thead><tr>' +
-                  '<th rowspan="2" class="main-header-dark" style="width: 45px;">#</th>' +
-                  '<th rowspan="2" class="main-header-teal" style="text-align: left; padding-left: 12px;">TEAM</th>' +
-                  '<th colspan="4" class="main-header-dark">MATCHES</th>' +
-                  '<th colspan="3" class="main-header-teal">SETS</th>' +
-                  '<th colspan="3" class="main-header-dark">POINTS</th>' +
-                '</tr><tr>' +
-                  '<th class="sub-th-dark">PLD</th><th class="sub-th-dark">W</th><th class="sub-th-dark">L</th><th class="sub-th-dark">PTS</th>' +
-                  '<th class="sub-th">W</th><th class="sub-th">L</th><th class="sub-th">+/-</th>' +
-                  '<th class="sub-th-dark">W</th><th class="sub-th-dark">L</th><th class="sub-th-dark">+/-</th>' +
-                '</tr></thead><tbody>' + buildVolleyballRows(rows) + '</tbody></table></div>';
-            } else {
-              return '<h3 style="color: var(--primary); margin-top: 20px; text-align: center; text-transform: uppercase;">' + title + '</h3>' +
-                '<div style="overflow-x:auto;"><table><thead><tr>' +
-                  '<th class="main-header-dark" style="width: 45px;">#</th>' +
-                  '<th class="main-header-teal" style="text-align: left; padding-left: 12px;">TEAM</th>' +
-                  '<th class="main-header-dark">PLD</th><th class="main-header-dark">W</th><th class="main-header-dark">D</th><th class="main-header-dark">L</th>' +
-                  '<th class="main-header-teal">GF</th><th class="main-header-teal">GA</th><th class="main-header-teal">GD</th>' +
-                  '<th class="main-header-dark">PTS</th>' +
-                '</tr></thead><tbody>' + buildGoalSportRows(rows) + '</tbody></table></div>';
-            }
-          }
-
-          function renderDivisionWithGroups(divTitle, divRows, singleDivisionMode) {
-            var grouped = {};
-            var hasGroups = false;
-            divRows.forEach(function(r) {
-              var g = String(r[15] || "").trim();
-              if (g) hasGroups = true;
-              var key = g || "Unassigned";
-              if (!grouped[key]) grouped[key] = [];
-              grouped[key].push(r);
-            });
-
-            if (!hasGroups) {
-              return renderDivisionTable(divTitle, divRows);
-            }
-
-            var groupNames = Object.keys(grouped).sort(function(a, b) {
-              if (a === "Unassigned") return 1;
-              if (b === "Unassigned") return -1;
-              return a.localeCompare(b);
-            });
-
-            return groupNames.map(function(gName) {
-              var tableTitle = singleDivisionMode ? gName : (divTitle + " — " + gName);
-              return renderDivisionTable(tableTitle, grouped[gName]);
-            }).join('');
-          }
-
-          var vis = getDivisionVisibility(currentTournament.divisions);
-          var showMens = vis.showMens && (mens.length > 0 || (!vis.showWomens && womens.length === 0));
-          var showWomens = vis.showWomens && (womens.length > 0 || (!vis.showMens && mens.length === 0));
-          var singleDiv = !(showMens && showWomens);
-          var finalHtml = "";
-
-          if (showMens) finalHtml += renderDivisionWithGroups("Men's Division", mens, singleDiv);
-          if (showWomens) finalHtml += renderDivisionWithGroups("Women's Division", womens, singleDiv);
-
-          document.getElementById('pointsTableContainer').innerHTML = finalHtml || '<div style="text-align:center; padding:20px;">No standings data yet.</div>';
-        }, function(err) {
-          document.getElementById('pointsTableContainer').innerHTML = '<div style="text-align:center; padding:20px; color:#b91c1c;">Error loading standings: ' + err.message + '</div>';
-        });
-      }
-
-      function loadFixtures() {
-        if (!currentTournament) return;
-        document.getElementById('fixturesTableBody').innerHTML = '<tr><td colspan="6" style="text-align:center;">Loading schedule...</td></tr>';
-
-        apiGet("getTeams", { tournamentId: currentTournament.id }, function(teams) {
-          var teamLogos = {};
-          (teams || []).forEach(function(t) {
-            teamLogos[t.name] = fixImageLink(t.logo) || PLACEHOLDER_LOGO;
-          });
-
-          apiGet("getFixtures", { tournamentId: currentTournament.id }, function(data) {
-            var tbody = document.getElementById('fixturesTableBody');
-            if (!data || data.length === 0) {
-              tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No matches scheduled for this tournament yet.</td></tr>';
-              return;
-            }
-            var html = '';
-            data.forEach(function(row) {
-              var logoA = teamLogos[row[3]] || PLACEHOLDER_LOGO;
-              var logoB = teamLogos[row[4]] || PLACEHOLDER_LOGO;
-
-              var teamA_html = '<div style="display:flex; align-items:center; justify-content:flex-end; gap:8px;"><strong>' + (row[3] || 'TBA') + '</strong><img src="' + logoA + '" onerror="this.onerror=null; this.src=\'' + PLACEHOLDER_LOGO + '\';" style="width:28px; height:28px; border-radius:50%; object-fit:cover; background:#eee;" referrerpolicy="no-referrer"></div>';
-              var teamB_html = '<div style="display:flex; align-items:center; justify-content:flex-start; gap:8px;"><img src="' + logoB + '" onerror="this.onerror=null; this.src=\'' + PLACEHOLDER_LOGO + '\';" style="width:28px; height:28px; border-radius:50%; object-fit:cover; background:#eee;" referrerpolicy="no-referrer"><strong>' + (row[4] || 'TBA') + '</strong></div>';
-              var groupBadge = row[9] ? '<br>' + getGroupBadgeHtml(row[9]) : '';
-
-              html += '<tr>' +
-                '<td><strong>' + (row[0] || '-') + '</strong>' + groupBadge + '</td>' +
-                '<td>' + (row[1] || '') + '<br><span style="color:#6b7280; font-size:12px;">' + (row[2] || '') + '</span></td>' +
-                '<td><div style="display:grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; min-width: 240px;">' +
-                  teamA_html + ' <span style="color:#9ca3af; font-size:11px; font-weight:bold;">VS</span> ' + teamB_html +
-                '</div></td>' +
-                '<td>' + (row[5] || 'TBA') + '</td>' +
-                '<td>' + getStatusBadge(row[6]) + '</td>' +
-                '<td><strong>' + (row[7] || '-') + '</strong></td>' +
-              '</tr>';
-            });
-            tbody.innerHTML = html;
-          }, function(err) {
-            document.getElementById('fixturesTableBody').innerHTML = '<tr><td colspan="6" style="text-align:center; color:#b91c1c;">Error: ' + err.message + '</td></tr>';
-          });
+          pBody.innerHTML = playersHtml || '<tr><td colspan="3">No players submitted yet.</td></tr>';
+          oBody.innerHTML = officialsHtml || '<tr><td colspan="2">No officials submitted yet.</td></tr>';
         });
       }
 
       function compressLogoImage(file, callback) {
         var reader = new FileReader();
-        reader.onload = function(e) {
+        reader.onload = function(event) {
           var img = new Image();
           img.onload = function() {
             var canvas = document.createElement('canvas');
-            var maxSize = 180;
-            var w = img.width;
-            var h = img.height;
-            if (w > h) {
-              if (w > maxSize) { h = Math.round(h * maxSize / w); w = maxSize; }
-            } else {
-              if (h > maxSize) { w = Math.round(w * maxSize / h); h = maxSize; }
+            var maxDim = 250;
+            var w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+              else { w = Math.round(w * maxDim / h); h = maxDim; }
             }
             canvas.width = w;
             canvas.height = h;
             var ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, w, h);
-
-            var dataUrl = canvas.toDataURL('image/webp', 0.8);
-            if (!dataUrl || dataUrl.indexOf('data:image/webp') !== 0 || dataUrl.length > 40000) {
-              dataUrl = canvas.toDataURL('image/png');
-            }
-            if (dataUrl.length > 40000) {
-              ctx.globalCompositeOperation = 'destination-over';
-              ctx.fillStyle = '#ffffff';
-              ctx.fillRect(0, 0, w, h);
-              dataUrl = canvas.toDataURL('image/jpeg', 0.75);
-            }
-            callback(e.target.result.split(',')[1], file.type, file.name, dataUrl);
+            var dataUrl = canvas.toDataURL('image/png');
+            callback({
+              dataUrl: dataUrl,
+              base64: dataUrl.split(',')[1],
+              mimeType: 'image/png',
+              name: file.name.replace(/\.[^/.]+$/, "") + ".png"
+            });
           };
-          img.onerror = function() {
-            callback(e.target.result.split(',')[1], file.type, file.name, "");
-          };
-          img.src = e.target.result;
+          img.onerror = function() { callback(null); };
+          img.src = event.target.result;
         };
+        reader.onerror = function() { callback(null); };
         reader.readAsDataURL(file);
       }
 
       function processTeamRegistration() {
         if (!currentTournament) return;
         var btn = document.getElementById('teamSubmitBtn');
+        var linkInput = document.getElementById('teamLogoLink').value.trim();
         var fileInput = document.getElementById('teamLogo');
-        var linkInput = document.getElementById('teamLogoLink').value;
-        var file = fileInput.files[0];
 
-        if (file && file.size > 1024 * 1024 * 3) {
-          showMessage('teamRegMessage', "Error: Image is too large. Limit is 3MB.", true);
-          return;
-        }
-        btn.innerText = "Registering...";
         btn.disabled = true;
+        btn.innerText = "Registering Team...";
 
-        if (file) {
-          compressLogoImage(file, function(base64, mimeType, fileName, dataUrl) {
-            sendTeamData(base64, mimeType, fileName, linkInput, dataUrl);
-          });
-        } else {
-          sendTeamData(null, null, null, linkInput, "");
-        }
-      }
-
-      function sendTeamData(logoBase64, mimeType, fileName, logoLink, logoDataUrl) {
-        var data = {
+        var baseData = {
           tournamentId: currentTournament.id,
           teamName: document.getElementById('teamName').value,
           division: document.getElementById('teamDivision').value,
           captainName: document.getElementById('captainName').value,
           email: document.getElementById('teamEmail').value,
           phone: document.getElementById('teamPhone').value,
-          logoBase64: logoBase64,
-          logoMimeType: mimeType,
-          logoName: fileName,
-          logoLink: logoLink,
-          logoDataUrl: logoDataUrl || ""
+          logoLink: linkInput
         };
-        apiPost("registerTeam", data, function(msg) {
-          showMessage('teamRegMessage', msg, String(msg).includes("Error"));
-          if (!String(msg).includes("Error")) document.getElementById('teamRegForm').reset();
-          var btn = document.getElementById('teamSubmitBtn');
-          btn.innerText = "Register Team";
+
+        if (linkInput === "" && fileInput.files && fileInput.files[0]) {
+          var file = fileInput.files[0];
+          if (file.size > 4 * 1024 * 1024) {
+            showMessage('teamRegMessage', "Error: Logo file must be under 4MB.", true);
+            btn.disabled = false;
+            btn.innerText = "Register Team";
+            return;
+          }
+          compressLogoImage(file, function(compressed) {
+            if (compressed) {
+              baseData.logoBase64 = compressed.base64;
+              baseData.logoDataUrl = compressed.dataUrl;
+              baseData.logoMimeType = compressed.mimeType;
+              baseData.logoName = compressed.name;
+            }
+            sendTeamReg(baseData, btn);
+          });
+        } else {
+          sendTeamReg(baseData, btn);
+        }
+      }
+
+      function sendTeamReg(data, btn) {
+        apiPost("registerTeam", data, function(response) {
+          var isErr = response.startsWith("Error");
+          showMessage('teamRegMessage', response, isErr);
+          if (!isErr) document.getElementById('teamRegForm').reset();
           btn.disabled = false;
+          btn.innerText = "Register Team";
         }, function(err) {
           showMessage('teamRegMessage', "Error: " + err.message, true);
-          var btn = document.getElementById('teamSubmitBtn');
-          btn.innerText = "Register Team";
           btn.disabled = false;
+          btn.innerText = "Register Team";
         });
       }
 
       function submitPlayersRegistration() {
         if (!currentTournament) return;
         var teamName = document.getElementById('playerTeamName').value;
-        var members = [];
-        var memberRows = document.querySelectorAll('.m-name');
-        var jerseyRows = document.querySelectorAll('.m-jersey');
-        var posRows = document.querySelectorAll('.m-position');
-        var phoneRows = document.querySelectorAll('.m-phone');
-
-        for (var i = 0; i < memberRows.length; i++) {
-          if (memberRows[i].value.trim() !== "") {
-            members.push({
-              name: memberRows[i].value,
-              jerseyNumber: jerseyRows[i].value,
-              position: posRows[i].value || "Player",
-              phone: phoneRows[i].value
-            });
-          }
-        }
-
-        if (members.length === 0) {
-          showMessage('playerRegMessage', "Please add at least one player or official.", true);
+        if (!teamName) {
+          showMessage('playerRegMessage', "Error: Please select an approved team.", true);
           return;
         }
+
+        var members = [];
+        var pRows = document.querySelectorAll('#playersTableBody tr');
+        pRows.forEach(function(row) {
+          var name = row.querySelector('.m-name').value.trim();
+          var jersey = row.querySelector('.m-jersey').value.trim();
+          var pos = row.querySelector('.m-position').value;
+          var phone = row.querySelector('.m-phone').value.trim();
+          if (name !== "") {
+            members.push({ name: name, jerseyNumber: jersey || "-", position: pos || "Player", phone: phone || "-" });
+          }
+        });
+
+        var oRows = document.querySelectorAll('#officialsTableBody tr');
+        oRows.forEach(function(row) {
+          var name = row.querySelector('.m-name').value.trim();
+          var pos = row.querySelector('.m-position').value;
+          var phone = row.querySelector('.m-phone').value.trim();
+          if (name !== "") {
+            members.push({ name: name, jerseyNumber: "N/A", position: pos || "Official", phone: phone || "-" });
+          }
+        });
+
+        if (members.length === 0) {
+          showMessage('playerRegMessage', "Error: Please enter at least one player or official.", true);
+          return;
+        }
+
         var btn = document.getElementById('rosterSubmitBtn');
-        btn.innerText = "Submitting roster...";
         btn.disabled = true;
+        btn.innerText = "Submitting Roster...";
 
         apiPost("registerPlayers", {
           tournamentId: currentTournament.id,
           teamName: teamName,
           members: members
-        }, function(msg) {
-          showMessage('playerRegMessage', msg, String(msg).includes("Error"));
-          if (!String(msg).includes("Error")) document.getElementById('playerRegForm').reset();
-          btn.innerText = "Submit Full Roster";
+        }, function(response) {
+          var isErr = response.startsWith("Error");
+          showMessage('playerRegMessage', response, isErr);
+          if (!isErr) document.getElementById('playerRegForm').reset();
           btn.disabled = false;
+          btn.innerText = "Submit Full Roster";
         }, function(err) {
           showMessage('playerRegMessage', "Error: " + err.message, true);
-          btn.innerText = "Submit Full Roster";
           btn.disabled = false;
+          btn.innerText = "Submit Full Roster";
         });
       }
     </script>
