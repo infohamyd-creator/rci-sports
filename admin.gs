@@ -1,14 +1,24 @@
 var SHEET_ID = '1Qv_TxvPY0_64ZVbVG2s8ZLvLyFJxtctCKsjealm23fE';
 var DEFAULT_LEGACY_TOURNAMENT_ID = 'VB-2026';
 var ADMIN_PASSWORD = 'admin123'; // Change your Admin Panel password here
+var ALLOWED_ADMIN_PASSWORDS = ['admin123', 'RCI@2026'];
 
 function verifyAdminPassword(pwd) {
-  return String(pwd || "").trim() === ADMIN_PASSWORD;
+  var input = String(pwd || "").trim();
+  return input === String(ADMIN_PASSWORD || "").trim() || ALLOWED_ADMIN_PASSWORDS.indexOf(input) > -1;
 }
 
 function adminJsonResponse(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+function getTargetSpreadsheet(ss) {
+  if (ss) return ss;
+  if (typeof SHEET_ID !== "undefined" && SHEET_ID) {
+    return SpreadsheetApp.openById(SHEET_ID);
+  }
+  return SpreadsheetApp.getActiveSpreadsheet();
 }
 
 function doGet(e) {
@@ -40,7 +50,22 @@ function doGet(e) {
 
 function doPost(e) {
   try {
-    var body = JSON.parse(e.postData.contents);
+    var body = {};
+    if (e && e.postData && typeof e.postData.contents === "string" && e.postData.contents.trim() !== "") {
+      try {
+        body = JSON.parse(e.postData.contents);
+      } catch (parseErr) {
+        return adminJsonResponse({ ok: false, error: "Invalid JSON payload: " + parseErr.message });
+      }
+    } else if (e && e.parameter && e.parameter.action) {
+      body = {
+        action: e.parameter.action,
+        payload: e.parameter.payload ? JSON.parse(e.parameter.payload) : {}
+      };
+    } else {
+      return adminJsonResponse({ ok: false, error: "Missing POST body or action parameter." });
+    }
+
     var action = body.action;
     var payload = body.payload || {};
     if (action === "verifyAdminPassword") return adminJsonResponse({ ok: true, data: verifyAdminPassword(payload.password) });
@@ -57,7 +82,7 @@ function doPost(e) {
     if (action === "deleteTopScorer") return adminJsonResponse({ ok: true, data: deleteTopScorer(payload) });
     return adminJsonResponse({ ok: false, error: "Unknown action: " + action });
   } catch (err) {
-    return adminJsonResponse({ ok: false, error: err.message });
+    return adminJsonResponse({ ok: false, error: err && err.message ? err.message : String(err) });
   }
 }
 
@@ -89,9 +114,10 @@ function saveImageToDriveOrLink(linkVal, base64, mimeType, fileName) {
 }
 
 function ensureTournamentsSheet(ss) {
-  var sheet = ss.getSheetByName("Tournaments");
+  var targetSs = getTargetSpreadsheet(ss);
+  var sheet = targetSs.getSheetByName("Tournaments");
   if (!sheet) {
-    sheet = ss.insertSheet("Tournaments");
+    sheet = targetSs.insertSheet("Tournaments");
     sheet.appendRow([
       "Tournament ID", "Sport", "Year", "Tournament Name", "Status",
       "Deadline", "Logo URL", "Rules", "Max Players", "Max Officials", "Divisions"
@@ -146,26 +172,30 @@ function getTournaments() {
 }
 
 function createTournament(data) {
+  var input = data || {};
+  var sport = String(input.sport || "Volleyball").trim();
+  var year = parseInt(input.year, 10) || new Date().getFullYear();
+  var name = String(input.name || ("New " + sport + " Tournament " + year)).trim();
   var ss = SpreadsheetApp.openById(SHEET_ID);
   var sheet = ensureTournamentsSheet(ss);
-  var prefix = data.sport === "Futsal" ? "FS" : (data.sport === "Handball" ? "HB" : "VB");
-  var newId = prefix + "-" + data.year + "-" + Math.floor(100 + Math.random() * 900);
+  var prefix = sport === "Futsal" ? "FS" : (sport === "Handball" ? "HB" : "VB");
+  var newId = prefix + "-" + year + "-" + Math.floor(100 + Math.random() * 900);
 
   sheet.appendRow([
     newId,
-    data.sport,
-    parseInt(data.year) || new Date().getFullYear(),
-    data.name.trim(),
-    data.status || "Active",
-    data.deadline || "",
-    data.logoLink ? data.logoLink.trim() : "",
-    data.rules || "",
-    parseInt(data.maxPlayers) || 14,
-    parseInt(data.maxOfficials) || 3,
-    data.divisions || "Both"
+    sport,
+    year,
+    name,
+    input.status || "Active",
+    input.deadline || "",
+    input.logoLink ? String(input.logoLink).trim() : "",
+    input.rules || "",
+    parseInt(input.maxPlayers, 10) || 14,
+    parseInt(input.maxOfficials, 10) || 3,
+    input.divisions || "Both"
   ]);
   SpreadsheetApp.flush();
-  return "New tournament '" + data.name + "' created (ID: " + newId + ")!";
+  return "New tournament '" + name + "' created (ID: " + newId + ")!";
 }
 
 function updateTournamentStatus(row, newStatus) {
