@@ -425,7 +425,7 @@
        * Leave blank ("") if running directly inside Google Apps Script.
        * =========================================================================
        */
-      var ADMIN_API_URL = "";
+      var ADMIN_API_URL = "https://script.google.com/macros/s/AKfycbyPlb6wuTkEb5-T33R36d2dpQ8sasVzNhI4czJNH4GEJimVhDTUf7mpuJdSz9Hssm6O/exec";
       var FALLBACK_ADMIN_PASSWORDS = ["admin123", "RCI@2026"];
 
       var allTournaments = [];
@@ -472,31 +472,9 @@
           return;
         }
 
-        // Local Preview Mock Data
-        setTimeout(function() {
-          if (action === "getTournaments") {
-            onSuccess([
-              { row: 2, id: "FS-2026", sport: "Futsal", year: "2026", name: "RCI Futsal Cup 2026", status: "Active", deadline: "", logo: "", rules: "", maxPlayers: 12, maxOfficials: 3, divisions: "Men's Only" },
-              { row: 3, id: "VB-2026", sport: "Volleyball", year: "2026", name: "RCI Volleyball Tournament 2026", status: "Active", deadline: "", logo: "", rules: "", maxPlayers: 14, maxOfficials: 3, divisions: "Both" }
-            ]);
-          } else if (action === "getTeamsForApproval") {
-            onSuccess([
-              { row: 2, name: "TEAM ALPHA", captain: "Ali", division: "Men's", status: "Approved", group: "Group A" },
-              { row: 3, name: "TEAM BETA", captain: "Ahmed", division: "Men's", status: "Approved", group: "Group A" }
-            ]);
-          } else if (action === "getTeams") {
-            onSuccess(["TEAM ALPHA", "TEAM BETA", "TEAM DELTA", "TEAM OMEGA"]);
-          } else if (action === "getFixturesForAdmin") {
-            onSuccess([
-              { row: 2, matchId: "M01", date: "2026-11-25", time: "20:00", teamA: "TEAM ALPHA", teamB: "TEAM BETA", venue: "Main Court", status: "Upcoming", result: "-", group: "Group A" },
-              { row: 3, matchId: "SF1", date: "2026-11-28", time: "21:00", teamA: "Winner Group A", teamB: "Runner-up Group B", venue: "Main Court", status: "Upcoming", result: "-", group: "Semi-Final" }
-            ]);
-          } else if (action === "getTopScorersForAdmin") {
-            onSuccess([
-              { row: 2, playerName: "Mohamed Faruhad", teamName: "TEAM ALPHA", jersey: "12", goals: 7, division: "Men's" }
-            ]);
-          }
-        }, 120);
+        if (onFailure) {
+          onFailure(new Error("Not connected to Google Sheets. Please paste your Admin Web App URL (/exec) into ADMIN_API_URL in AdminIndex.html."));
+        }
       }
 
       function adminApiPost(action, payload, onSuccess, onFailure) {
@@ -1039,7 +1017,8 @@
 
             return '<tr>' +
               '<td><strong>' + m.matchId + '</strong>' + groupTag + '</td>' +
-              '<td style="font-size:12px;">' + m.date + '<br>' + m.time + '</td>' +
+              '<td><input type="date" id="mDate_' + m.row + '" value="' + (m.date || '') + '" style="margin:0 0 4px 0; padding:5px; font-size:12px;"><br>' +
+              '<input type="time" id="mTime_' + m.row + '" value="' + (m.time || '') + '" style="margin:0; padding:5px; font-size:12px;"></td>' +
               matchupCell +
               '<td><div style="display:flex; align-items:center; justify-content:center; gap:5px;">' +
                 '<input type="number" min="0" id="scA_' + m.row + '" value="' + scoreA + '" placeholder="A" style="width:54px; margin:0; padding:6px; text-align:center; font-weight:bold;">' +
@@ -1060,6 +1039,8 @@
 
       function saveMatchScore(row) {
         if (!selectedTournament) return;
+        var mDate = document.getElementById('mDate_' + row).value;
+        var mTime = document.getElementById('mTime_' + row).value;
         var teamA = document.getElementById('mTeamA_' + row).value;
         var teamB = document.getElementById('mTeamB_' + row).value;
         var scA = document.getElementById('scA_' + row).value;
@@ -1081,6 +1062,8 @@
         adminApiPost("updateMatchScore", {
           tournamentId: selectedTournament.id,
           row: row,
+          date: mDate,
+          time: mTime,
           teamA: teamA,
           teamB: teamB,
           scoreA: scA,
