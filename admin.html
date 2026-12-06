@@ -425,7 +425,7 @@
        * Leave blank ("") if running directly inside Google Apps Script.
        * =========================================================================
        */
-      var ADMIN_API_URL = "https://script.google.com/macros/s/AKfycbyPlb6wuTkEb5-T33R36d2dpQ8sasVzNhI4czJNH4GEJimVhDTUf7mpuJdSz9Hssm6O/exec";
+      var ADMIN_API_URL = "";
       var FALLBACK_ADMIN_PASSWORDS = ["admin123", "RCI@2026"];
 
       var allTournaments = [];
@@ -1000,7 +1000,10 @@
       function renderAdminFixturesTable() {
         var isVolleyball = selectedTournament.sport.toLowerCase() === 'volleyball';
         var thSet = document.getElementById('thSetDetails');
-        if (thSet) thSet.style.display = isVolleyball ? '' : 'none';
+        if (thSet) {
+          thSet.style.display = '';
+          thSet.innerText = isVolleyball ? 'Set Scores' : 'Penalties / Notes';
+        }
 
         var tbody = document.getElementById('adminFixturesBody');
         tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Loading matches...</td></tr>';
@@ -1024,9 +1027,8 @@
               }
             }
 
-            var setCell = isVolleyball
-              ? '<td><input type="text" id="setDet_' + m.row + '" value="' + setDetails.replace(/"/g, '&quot;') + '" placeholder="25-20, 25-18" style="margin:0; padding:6px; font-size:12px;"></td>'
-              : '';
+            var detailPlaceholder = isVolleyball ? "25-20, 25-18" : "e.g. 4-3 Pen";
+            var setCell = '<td><input type="text" id="setDet_' + m.row + '" value="' + setDetails.replace(/"/g, '&quot;') + '" placeholder="' + detailPlaceholder + '" style="margin:0; padding:6px; font-size:12px;"></td>';
             var groupTag = m.group ? '<br><span style="display:inline-block; margin-top:3px; padding:2px 7px; border-radius:10px; font-size:11px; font-weight:bold; background:#e0f2fe; color:#0369a1;">' + m.group + '</span>' : '';
 
             var matchupCell = '<td><div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px;">' +
