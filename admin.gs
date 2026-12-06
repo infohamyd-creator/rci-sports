@@ -409,6 +409,8 @@ function updateMatchScore(data) {
   if (!sheet) return "Error: Fixtures sheet not found.";
 
   var row = parseInt(data.row);
+  if (typeof data.date !== "undefined" && data.date !== "") sheet.getRange(row, 2).setValue(String(data.date).trim());
+  if (typeof data.time !== "undefined" && data.time !== "") sheet.getRange(row, 3).setValue(String(data.time).trim());
   if (data.teamA) sheet.getRange(row, 4).setValue(String(data.teamA).trim());
   if (data.teamB) sheet.getRange(row, 5).setValue(String(data.teamB).trim());
 
